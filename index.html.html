@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0B0D11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="DarkChannel AI Studio v2 — Produção Completa com IA, Sincronização em Nuvem e Pipeline DaVinci Resolve 21 Free" />
+  <title>DarkChannel AI Studio v2 — Produção &amp; Sync</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            graphite: {
+              950: '#0B0D11',
+              900: '#12151C',
+              850: '#171B24',
+              800: '#1E2430',
+              700: '#2A3242',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Scrollbar minimalista tema grafite */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0D11; }
+    ::-webkit-scrollbar-thumb { background: #2A3242; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #F59E0B; }
+
+    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { border-color: rgba(245, 158, 11, 0.35); }
+      50% { border-color: rgba(16, 185, 129, 0.65); }
+    }
+    .generating-pulse { animation: pulseGold 1.8s infinite; }
+
+    /* Esconde scrollbar nas abas horizontais no mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-graphite-950 text-zinc-100 font-sans min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-100 overflow-x-hidden">
+
+  <!-- ======================================================================= -->
+  <!-- TOAST FLUTUANTE DE FEEDBACK                                             -->
+  <!-- ======================================================================= -->
+  <div id="toast" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none sm:max-w-sm">
+    <div id="toast-box" class="bg-graphite-850 border border-emerald-500/50 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <div id="toast-icon-wrap" class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+        <i id="toast-icon" class="fa-solid fa-check text-sm"></i>
+      </div>
+      <div class="min-w-0">
+        <p id="toast-title" class="text-sm font-semibold text-white truncate">Concluído</p>
+        <p id="toast-desc" class="text-xs text-zinc-400 line-clamp-2">Ação realizada com sucesso.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: CHAVE API GEMINI (USO EXTERNO: PC LOCAL / ONLINE)              -->
+  <!-- ======================================================================= -->
+  <div id="modal-apikey" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-graphite-900 border border-graphite-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-graphite-700 flex items-center justify-between bg-graphite-850">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Chave API — Google AI Studio</h3>
+            <p class="text-xs text-zinc-400">Habilita geração por IA no PC local e no link online</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleModal('modal-apikey', false)" class="w-8 h-8 rounded-lg bg-graphite-950 hover:bg-graphite-800 text-zinc-400 hover:text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="p-3.5 rounded-xl bg-graphite-950 border border-graphite-700 space-y-2 text-xs text-zinc-300 leading-relaxed">
+          <p><strong class="text-amber-400">Como funciona:</strong> No Preview deste chat, a IA funciona automaticamente. Quando você abrir este arquivo no seu computador ou em um site (Netlify/Vercel/GitHub Pages), cole sua chave gratuita do Google AI Studio abaixo.</p>
+          <p class="text-zinc-400"><i class="fa-solid fa-lock text-emerald-400 mr-1"></i> Sua chave fica salva <strong>exclusivamente no navegador (localStorage)</strong> deste dispositivo e nunca é enviada para a nuvem.</p>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-2 pt-1">
+            <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i> Gerar chave gratuita em aistudio.google.com/apikey
+          </a>
+        </div>
+
+        <div>
+          <label for="input-api-key" class="block text-xs font-semibold text-zinc-300 mb-1.5">Sua Gemini API Key</label>
+          <div class="relative flex items-center">
+            <input type="password" id="input-api-key" placeholder="AIzaSy..."
+              class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl pl-3.5 pr-11 py-2.5 text-sm font-mono text-white placeholder-zinc-600 outline-none transition" />
+            <button type="button" onclick="togglePasswordVisibility('input-api-key', this)" class="absolute right-2.5 w-8 h-8 rounded-lg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+              <i class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
+          <p id="apikey-status-note" class="text-[11px] text-zinc-400 mt-1.5"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-graphite-700">
+          <button type="button" onclick="clearUserApiKey()" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition cursor-pointer">
+            Remover Chave
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleModal('modal-apikey', false)" class="px-3.5 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-300 text-xs font-semibold transition cursor-pointer">
+              Fechar
+            </button>
+            <button type="button" id="btn-save-apikey" onclick="saveAndTestApiKey()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+              <i class="fa-solid fa-check"></i> Salvar Chave
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: SINCRONIZAÇÃO PC LOCAL ↔ ONLINE/CELULAR (GIST + JSON BACKUP)   -->
+  <!-- ======================================================================= -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-graphite-900 border border-graphite-700 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+      <!-- Header Modal Sync -->
+      <div class="px-5 py-4 border-b border-graphite-700 flex items-center justify-between bg-graphite-850 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Sincronização PC Local ↔ Link Online / Celular</h3>
+            <p class="text-xs text-zinc-400">Mantenha seus vídeos, roteiros e checklists DaVinci sempre iguais em qualquer tela</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleModal('modal-sync', false)" class="w-8 h-8 rounded-lg bg-graphite-950 hover:bg-graphite-800 text-zinc-400 hover:text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Abas do Modal Sync -->
+      <div class="px-5 pt-4 bg-graphite-900 shrink-0">
+        <div class="grid grid-cols-2 gap-1.5 bg-graphite-950 p-1 rounded-xl border border-graphite-700">
+          <button type="button" id="sync-tab-btn-gist" onclick="switchSyncModalTab('gist')" class="py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-github"></i> Nuvem Gratuita (GitHub Gist)
+          </button>
+          <button type="button" id="sync-tab-btn-json" onclick="switchSyncModalTab('json')" class="py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-file-export"></i> Backup Rápido (.json)
+          </button>
+        </div>
+      </div>
+
+      <!-- Corpo Rolável do Modal Sync -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+
+        <!-- ABA A: NUVEM GRATUITA (GITHUB GIST) -->
+        <div id="sync-panel-gist" class="space-y-4">
+          <!-- Mini-tutorial 3 passos -->
+          <div class="p-3.5 rounded-xl bg-graphite-950 border border-graphite-700 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-amber-400 uppercase tracking-wider"><i class="fa-solid fa-circle-info mr-1"></i> Configuração em 3 Passos (100% Gratuita)</span>
+              <a href="https://github.com/settings/tokens/new?scopes=gist&description=DarkChannel-AI-Studio-Sync" target="_blank" rel="noopener noreferrer"
+                class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                Criar Token no GitHub <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </a>
+            </div>
+            <ol class="text-xs text-zinc-300 space-y-1 list-decimal list-inside leading-relaxed">
+              <li>Clique no link acima, deixe marcado apenas o escopo <code class="px-1.5 py-0.5 rounded bg-graphite-800 text-amber-300 font-mono text-[11px]">gist</code> e gere seu <strong>Personal Access Token</strong>.</li>
+              <li>Cole o token abaixo e clique em <strong class="text-white">Criar Nuvem Privada</strong> (cria um arquivo secreto <code class="text-zinc-200 font-mono text-[11px]">darkchannel-studio-sync.json</code>).</li>
+              <li>No celular ou no link online, cole o mesmo <strong>Token + Gist ID</strong> e clique em <strong class="text-emerald-400">Sincronizar Agora</strong>.</li>
+            </ol>
+          </div>
+
+          <!-- Credenciais GitHub Gist -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="sync-gh-token" class="block text-xs font-semibold text-zinc-300 mb-1">GitHub Personal Access Token (escopo gist)</label>
+              <div class="relative flex items-center">
+                <input type="password" id="sync-gh-token" placeholder="ghp_xxxxxxxxxxxx"
+                  class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl pl-3 pr-10 py-2.5 text-xs font-mono text-white placeholder-zinc-600 outline-none" />
+                <button type="button" onclick="togglePasswordVisibility('sync-gh-token', this)" class="absolute right-2 w-7 h-7 rounded-lg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+                  <i class="fa-regular fa-eye text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="sync-gist-id" class="block text-xs font-semibold text-zinc-300 mb-1">Gist ID (gerado automaticamente)</label>
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="sync-gist-id" placeholder="Ex: a1b2c3d4e5f6..."
+                  class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs font-mono text-white placeholder-zinc-600 outline-none" />
+                <button type="button" onclick="copyTextWithToast(document.getElementById('sync-gist-id').value, 'Gist ID copiado!')" title="Copiar Gist ID"
+                  class="px-3 py-2.5 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-300 text-xs cursor-pointer shrink-0">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Toggle Auto-Sync + Botão Criar Nuvem -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-graphite-850 border border-graphite-700">
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input type="checkbox" id="sync-auto-toggle" onchange="saveSyncSettings()" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+              <div>
+                <span class="block text-xs font-bold text-white">Auto-Sync Automático</span>
+                <span class="block text-[11px] text-zinc-400">Envia alterações à nuvem automaticamente após editar</span>
+              </div>
+            </label>
+            <button type="button" id="btn-create-gist" onclick="createPrivateCloudGist()"
+              class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-plus-circle"></i> Criar Nuvem Privada
+            </button>
+          </div>
+
+          <!-- Ações de Sincronização -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onclick="syncPushToGist(false)" class="py-2.5 px-3 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up text-amber-400"></i> Enviar (Push)
+            </button>
+            <button type="button" onclick="syncPullFromGist()" class="py-2.5 px-3 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-down text-sky-400"></i> Baixar (Pull)
+            </button>
+            <button type="button" onclick="syncNowMerge()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20">
+              <i class="fa-solid fa-arrows-rotate"></i> Sincronizar Agora
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+            <span id="sync-last-info">Status: Modo Local (sem nuvem vinculada)</span>
+            <button type="button" onclick="saveSyncSettings(true)" class="text-amber-400 hover:text-amber-300 font-semibold cursor-pointer">
+              Salvar Credenciais
+            </button>
+          </div>
+        </div>
+
+        <!-- ABA B: BACKUP RÁPIDO (.JSON OFFLINE) -->
+        <div id="sync-panel-json" class="hidden space-y-4">
+          <div class="p-4 rounded-xl bg-graphite-950 border border-graphite-700 space-y-2 text-xs text-zinc-300 leading-relaxed">
+            <p><strong class="text-amber-400">Sincronização Manual Offline:</strong> Exporte todos os seus projetos, roteiros, configurações de canal e checklists do DaVinci em um único arquivo <code class="font-mono text-amber-300">.json</code> e importe no computador ou celular quando quiser.</p>
+            <p class="text-zinc-400">Ideal se você preferir não usar conta no GitHub ou quiser manter um backup de segurança na pasta do seu projeto.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="exportWorkspaceJson()" class="p-4 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-amber-500/40 text-left transition cursor-pointer space-y-1.5">
+              <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                <i class="fa-solid fa-download"></i> Exportar Workspace (.json)
+              </div>
+              <p class="text-xs text-zinc-400">Baixa todos os projetos salvos + progresso do DaVinci.</p>
+            </button>
+
+            <label class="p-4 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-emerald-500/40 text-left transition cursor-pointer space-y-1.5 block">
+              <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                <i class="fa-solid fa-upload"></i> Importar Workspace (.json)
+              </div>
+              <p class="text-xs text-zinc-400">Mescla os projetos de um arquivo .json com este navegador.</p>
+              <input type="file" id="import-json-input" accept=".json,application/json" onchange="importWorkspaceJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DRAWER / MODAL 3: BIBLIOTECA DE PROJETOS (MÚLTIPLOS VÍDEOS DO CANAL)    -->
+  <!-- ======================================================================= -->
+  <div id="modal-projects" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex justify-end">
+    <div class="bg-graphite-900 border-l border-graphite-700 w-full max-w-md h-full flex flex-col shadow-2xl fade-in">
+      <div class="px-5 py-4 border-b border-graphite-700 flex items-center justify-between bg-graphite-850 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Biblioteca de Vídeos</h3>
+            <p class="text-xs text-zinc-400">Salvo automaticamente + pronto para Sync</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleModal('modal-projects', false)" class="w-8 h-8 rounded-lg bg-graphite-950 hover:bg-graphite-800 text-zinc-400 hover:text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Barra de Ação: Novo Projeto + Busca -->
+      <div class="p-4 border-b border-graphite-700 space-y-2.5 bg-graphite-900 shrink-0">
+        <button type="button" onclick="createNewProject('psychology_en')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i> Novo Vídeo (Preset Psicologia EN)
+        </button>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+          <input type="text" id="projects-search" oninput="renderProjectsList()" placeholder="Filtrar projetos por tema..."
+            class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Lista de Projetos -->
+      <div id="projects-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CABEÇALHO PRINCIPAL (PRESETS + CHAVE API + SYNC + PROJETOS)             -->
+  <!-- ======================================================================= -->
+  <header class="border-b border-graphite-700 bg-graphite-950/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1460px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col gap-3">
+        <!-- Linha 1: Logo + Controles de Arquitetura (API / Sync / Projetos) -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+              <i class="fa-solid fa-clapperboard text-graphite-950 text-lg"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">DarkChannel AI Studio</h1>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/35">v2 Sync</span>
+              </div>
+              <p class="text-[11px] sm:text-xs text-zinc-400 truncate">Produção Completa • PC Local + Link Online/Celular • DaVinci 21 Free</p>
+            </div>
+          </div>
+
+          <!-- Botões de Sistema no Topo -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Botão 🔑 Chave API -->
+            <button type="button" id="btn-header-apikey" onclick="openApiKeyModal()"
+              class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-2 cursor-pointer">
+              <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span>🔑 Chave API</span>
+              <span id="api-status-label" class="hidden sm:inline text-[10px] font-mono text-zinc-400">Preview</span>
+            </button>
+
+            <!-- Botão ☁️ Sincronizar -->
+            <button type="button" id="btn-header-sync" onclick="openSyncModal()"
+              class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-2 cursor-pointer">
+              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+              <span>☁️ Sincronizar</span>
+              <span id="sync-status-label" class="hidden sm:inline text-[10px] font-mono text-zinc-400">Local</span>
+            </button>
+
+            <!-- Botão 📁 Projetos -->
+            <button type="button" onclick="openProjectsModal()"
+              class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-300 transition flex items-center gap-2 cursor-pointer">
+              <span>📁 Projetos</span>
+              <span id="projects-count-badge" class="px-1.5 py-0.5 rounded-md bg-amber-500/25 text-amber-200 text-[10px] font-mono">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Linha 2: Barra de Presets de Canais -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider shrink-0 hidden md:inline">Canais:</span>
+          <button type="button" data-preset="psychology_en" onclick="applyPreset('psychology_en')"
+            class="preset-btn shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-amber-500/15 border-amber-500/60 text-amber-300">
+            <span>⭐ Meu Canal: Psicologia EN (Dark Chiaroscuro)</span>
+          </button>
+          <button type="button" data-preset="history_en" onclick="applyPreset('history_en')"
+            class="preset-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-graphite-900 border-graphite-700 text-zinc-300 hover:border-zinc-500">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Mistérios Históricos (EN)
+          </button>
+          <button type="button" data-preset="finance_en" onclick="applyPreset('finance_en')"
+            class="preset-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-graphite-900 border-graphite-700 text-zinc-300 hover:border-zinc-500">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Finanças &amp; Negócios (EN)
+          </button>
+          <button type="button" data-preset="science_en" onclick="applyPreset('science_en')"
+            class="preset-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-graphite-900 border-graphite-700 text-zinc-300 hover:border-zinc-500">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span> Curiosidades &amp; Ciência (EN)
+          </button>
+        </div>
+
+        <!-- Seletor Exclusivo Mobile (Configurar vs Estúdio) -->
+        <div class="grid grid-cols-2 gap-1.5 lg:hidden bg-graphite-900 p-1 rounded-xl border border-graphite-700">
+          <button type="button" id="mobile-tab-config" onclick="switchMobilePanel('config')" class="py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-sliders"></i> Configurar Vídeo
+          </button>
+          <button type="button" id="mobile-tab-studio" onclick="switchMobilePanel('studio')" class="py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Entregas (6 Abas)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- CONTEÚDO PRINCIPAL: 2 COLUNAS (CONFIG ESQUERDA / ESTÚDIO DIREITA)       -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-[1460px] w-full mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- =================================================================== -->
+      <!-- COLUNA ESQUERDA (4 cols): TEMA + GRADE 5 VÍDEOS + CONFIG RECOLHÍVEL -->
+      <!-- =================================================================== -->
+      <aside id="panel-config" class="lg:col-span-4 space-y-4">
+
+        <!-- Card Principal: Tema do Vídeo -->
+        <div class="bg-graphite-900 border border-graphite-700 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-bullseye text-amber-400"></i> Vídeo em Produção
+              </h2>
+              <p id="active-preset-subtitle" class="text-[11px] text-zinc-400 mt-0.5">Psicologia &amp; Comportamento • EN-US • Dark Chiaroscuro</p>
+            </div>
+            <span id="badge-rpm" class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-md shrink-0">Alto RPM (EN)</span>
+          </div>
+
+          <div>
+            <label for="topic" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+              Tema / Título Base do Vídeo <span class="text-amber-400">*</span>
+            </label>
+            <textarea id="topic" rows="2" oninput="handleFormChange()"
+              placeholder="Digite o tema do vídeo em inglês ou português..."
+              class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 outline-none transition resize-y"></textarea>
+          </div>
+
+          <!-- Campos Rápidos Visíveis: Texto da Capa + Livro/Oferta Afiliada -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="coverTextHint" class="block text-[11px] font-semibold text-zinc-400 mb-1">Texto da Capa (máx 3 palavras)</label>
+              <input type="text" id="coverTextHint" oninput="handleFormChange()" placeholder="Ex: READ ANYONE"
+                class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wide text-amber-300 placeholder-zinc-600 outline-none transition" />
+            </div>
+            <div>
+              <label for="duration" class="block text-[11px] font-semibold text-zinc-400 mb-1">Duração Alvo (Mid-Roll)</label>
+              <select id="duration" onchange="handleFormChange()" class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition">
+                <option value="12–14 min (Mid-roll ágil)">12–14 min (Mid-roll ágil)</option>
+                <option value="14–16 min (Mid-roll ideal)" selected>14–16 min (Mid-roll ideal)</option>
+                <option value="16–20 min (Deep dive)">16–20 min (Deep dive)</option>
+                <option value="20–25 min (Documentário longo)">20–25 min (Doc longo)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- GRADE INICIAL CLICÁVEL: OS PRIMEIROS 5 VÍDEOS DE PSICOLOGIA EN -->
+          <div class="pt-3 border-t border-graphite-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i> Grade Inicial — 5 Vídeos Psicologia EN
+              </span>
+              <span class="text-[10px] text-zinc-500">1 clique preenche tudo</span>
+            </div>
+            <div id="starter-grid" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Acordeão Recolhível: Configurações Avançadas do Canal -->
+        <div class="bg-graphite-900 border border-graphite-700 rounded-2xl overflow-hidden shadow-lg">
+          <button type="button" onclick="toggleAdvancedConfig()" class="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between bg-graphite-850 hover:bg-graphite-800 transition cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid fa-sliders text-amber-400 text-xs"></i>
+              <div>
+                <span class="block text-xs font-bold text-white">Configurações Avançadas do Canal</span>
+                <span class="block text-[11px] text-zinc-400">Idioma, estilo visual, trilha 70 BPM, gatilhos &amp; afiliado</span>
+              </div>
+            </div>
+            <i id="advanced-chevron" class="fa-solid fa-chevron-down text-zinc-400 text-xs transition-transform duration-200"></i>
+          </button>
+
+          <div id="advanced-config-body" class="hidden p-4 sm:p-5 space-y-4 border-t border-graphite-700 fade-in">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="language" class="block text-xs font-semibold text-zinc-300 mb-1">Idioma do Conteúdo</label>
+                <select id="language" onchange="handleFormChange()" class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                  <option value="Inglês (EN-US — Alto RPM)">Inglês (EN-US — Alto RPM)</option>
+                  <option value="Espanhol (EUA/Espanha/Latam)">Espanhol (EUA/Espanha/Latam)</option>
+                  <option value="Português (Brasil)">Português (Brasil)</option>
+                  <option value="Alemão (Alto RPM)">Alemão (Alto RPM)</option>
+                </select>
+              </div>
+              <div>
+                <label for="tone" class="block text-xs font-semibold text-zinc-300 mb-1">Tom Narrativo</label>
+                <select id="tone" onchange="handleFormChange()" class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                  <option value="Filosófico, Calmo & Autoritativo (Estoico)">Filosófico, Calmo &amp; Autoritativo</option>
+                  <option value="Investigativo & Suspense">Investigativo &amp; Suspense</option>
+                  <option value="Documentário Cinematográfico">Documentário Cinematográfico</option>
+                  <option value="Analítico de Negócios & Estratégia">Analítico de Negócios</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="scenePace" class="block text-xs font-semibold text-zinc-300 mb-1">Ritmo Visual de Edição (DaVinci Resolve)</label>
+              <select id="scenePace" onchange="handleFormChange()" class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                <option value="5 a 8 segundos por cena (Hipnótico / Fácil de editar)">5–8s por cena (Hipnótico / Fácil no DaVinci)</option>
+                <option value="3 a 5 segundos por cena (Dinâmico / Documentário)">3–5s por cena (Dinâmico / Cortes rápidos)</option>
+              </select>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-zinc-300 mb-1.5">Gatilhos Mentais Aplicados</span>
+              <div id="triggers-container" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div>
+              <label for="visualStyle" class="block text-xs font-semibold text-zinc-300 mb-1">Estilo Visual Fixo (Fórmula de Consistência)</label>
+              <textarea id="visualStyle" rows="3" oninput="handleFormChange()"
+                class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-mono text-zinc-200 outline-none resize-y"></textarea>
+            </div>
+
+            <div>
+              <label for="musicPromptBase" class="block text-xs font-semibold text-zinc-300 mb-1">Trilha Base Suno / Lyria (Prompt Fixo)</label>
+              <textarea id="musicPromptBase" rows="2" oninput="handleFormChange()"
+                class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs font-mono text-zinc-200 outline-none resize-y"></textarea>
+            </div>
+
+            <div>
+              <label for="outlierRef" class="block text-xs font-semibold text-zinc-300 mb-1">Referência Outlier <span class="text-zinc-500 font-normal">(opcional)</span></label>
+              <input type="text" id="outlierRef" oninput="handleFormChange()" placeholder="Ex: Título de vídeo viral em canal pequeno"
+                class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+            </div>
+
+            <div class="pt-3 border-t border-graphite-700 space-y-2.5">
+              <div>
+                <label for="offerType" class="block text-xs font-semibold text-zinc-300 mb-1">Monetização Extra &amp; Merchandising</label>
+                <select id="offerType" onchange="handleFormChange()" class="w-full bg-graphite-950 border border-graphite-700 focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                  <option value="Link de Afiliado (Amazon Associates EUA — Livro no Comentário Fixado)">Afiliado Amazon Associates (Livro Fixado)</option>
+                  <option value="Infoproduto / Guia Digital Próprio">Infoproduto / Guia Digital Próprio</option>
+                  <option value="Link de Afiliado (Shopee / Hotmart)">Afiliado (Shopee / Hotmart)</option>
+                  <option value="Apenas AdSense (sem oferta externa)">Apenas AdSense (sem oferta externa)</option>
+                </select>
+              </div>
+              <div id="offer-details-wrap">
+                <label for="offerDetails" class="block text-xs font-semibold text-amber-300 mb-1">Livro / Produto Afiliado Vinculado</label>
+                <input type="text" id="offerDetails" oninput="handleFormChange()" placeholder="Ex: The 48 Laws of Power — Robert Greene (Amazon Associates)"
+                  class="w-full bg-graphite-950 border border-amber-500/35 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botão Principal: Gerar Pacote Completo com IA -->
+        <button type="button" id="btn-generate-all" onclick="generateCompletePackage()"
+          class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:via-amber-300 hover:to-orange-400 text-graphite-950 font-extrabold text-sm sm:text-base shadow-xl shadow-amber-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2.5 cursor-pointer">
+          <i class="fa-solid fa-bolt"></i>
+          <span>Gerar Pacote Completo com IA</span>
+        </button>
+
+      </aside>
+
+      <!-- =================================================================== -->
+      <!-- COLUNA DIREITA (8 cols): CENTRAL DE ENTREGAS — 6 ABAS COMPLETAS     -->
+      <!-- =================================================================== -->
+      <section id="panel-studio" class="hidden lg:block lg:col-span-8 space-y-4">
+
+        <!-- Barra Superior do Projeto Ativo + Exportações -->
+        <div class="bg-graphite-900 border border-graphite-700 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="project-ready-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+              <h2 id="studio-project-title" class="text-sm sm:text-base font-bold text-white truncate">7 Psychological Tricks to Read Anyone Instantly</h2>
+            </div>
+            <p id="studio-project-meta" class="text-xs text-zinc-400 truncate mt-0.5">EN-US • 14–16 min • Auto-salvo localmente</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="downloadCompleteMarkdown()" class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-arrow-down text-amber-400"></i> Pacote (.md)
+            </button>
+            <button type="button" onclick="downloadCleanTTS()" class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-microphone-lines text-emerald-400"></i> Roteiro TTS (.txt)
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Navegação das 6 Abas (Sempre acessível!) -->
+        <div class="bg-graphite-900 border border-graphite-700 rounded-2xl p-1.5 flex overflow-x-auto no-scrollbar gap-1.5 shadow-lg">
+          <button type="button" onclick="switchDeliveryTab('tab-packaging')" data-tab="tab-packaging" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer bg-amber-500 text-graphite-950 shadow">
+            🎯 Embalagem &amp; Capas
+          </button>
+          <button type="button" onclick="switchDeliveryTab('tab-script')" data-tab="tab-script" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850">
+            📜 Roteiro Pronto
+          </button>
+          <button type="button" onclick="switchDeliveryTab('tab-scenes')" data-tab="tab-scenes" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850">
+            🎬 Cenas &amp; Trilha
+          </button>
+          <button type="button" onclick="switchDeliveryTab('tab-seo')" data-tab="tab-seo" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850">
+            💰 SEO &amp; Monetização
+          </button>
+          <button type="button" onclick="switchDeliveryTab('tab-davinci')" data-tab="tab-davinci" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850">
+            🛠️ Kit DaVinci 21 Free
+          </button>
+          <button type="button" onclick="switchDeliveryTab('tab-prompt')" data-tab="tab-prompt" class="delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850">
+            📋 Prompt Mestre
+          </button>
+        </div>
+
+        <!-- Banner de Loading / Erro (Exibido sobre as abas de IA durante geração) -->
+        <div id="ai-loading-banner" class="hidden bg-graphite-900 border-2 border-amber-500/40 generating-pulse rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-xl fade-in">
+          <div class="w-12 h-12 mx-auto rounded-full border-4 border-graphite-700 border-t-amber-400 border-r-emerald-400 animate-spin"></div>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-bold text-white">Produzindo pacote completo com Gemini AI...</h3>
+            <p id="loading-subtitle" class="text-xs sm:text-sm text-zinc-400">Aplicando engenharia de CTR, roteiro anti-robô, cenas Dark Chiaroscuro e SEO EN-US.</p>
+          </div>
+          <div class="max-w-md mx-auto bg-graphite-950 rounded-full h-2 overflow-hidden border border-graphite-700">
+            <div id="loading-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500" style="width: 15%"></div>
+          </div>
+        </div>
+
+        <div id="ai-error-banner" class="hidden bg-graphite-900 border border-rose-500/40 rounded-2xl p-6 text-center space-y-3 shadow-xl fade-in">
+          <div class="w-11 h-11 mx-auto rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-bold text-white">Falha ao conectar com a API do Gemini</h3>
+            <p id="error-message" class="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto"></p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button type="button" onclick="openApiKeyModal()" class="px-4 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer">
+              🔑 Configurar Chave API
+            </button>
+            <button type="button" onclick="generateCompletePackage()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer">
+              <i class="fa-solid fa-rotate-right mr-1"></i> Tentar Novamente
+            </button>
+          </div>
+        </div>
+
+        <!-- Container das 6 Abas -->
+        <div id="tabs-container" class="bg-graphite-900 border border-graphite-700 rounded-2xl p-4 sm:p-6 shadow-xl">
+
+          <!-- =============================================================== -->
+          <!-- ABA 1: EMBALAGEM & CAPAS (5 TÍTULOS + 3 THUMBNAILS A/B/C 16:9)  -->
+          <!-- =============================================================== -->
+          <div id="tab-packaging" class="tab-panel space-y-6 fade-in">
+            <div id="empty-packaging" class="text-center py-8 sm:py-12 space-y-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-2xl">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+              </div>
+              <div class="max-w-lg mx-auto space-y-1.5">
+                <h3 class="text-lg font-extrabold text-white">Pronto para produzir este vídeo?</h3>
+                <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                  Seu preset <strong class="text-amber-300">Psicologia EN (Dark Chiaroscuro)</strong> já está carregado. Escolha um dos 5 vídeos à esquerda (ou digite um tema) e clique em <strong class="text-white">Gerar Pacote Completo com IA</strong>.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <button type="button" onclick="generateCompletePackage()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer">
+                  ⚡ Gerar Agora com IA
+                </button>
+                <button type="button" onclick="switchDeliveryTab('tab-prompt')" class="px-4 py-2.5 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-semibold transition cursor-pointer">
+                  📋 Ver Prompt Mestre ao Vivo
+                </button>
+                <button type="button" onclick="switchDeliveryTab('tab-davinci')" class="px-4 py-2.5 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-semibold transition cursor-pointer">
+                  🛠️ Abrir Kit DaVinci 21 Free
+                </button>
+              </div>
+            </div>
+
+            <div id="content-packaging" class="hidden space-y-6">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 mb-3">
+                  <i class="fa-solid fa-fire text-amber-400"></i> 5 Títulos Magnéticos (Foco em CTR &gt; 8–10%)
+                </h3>
+                <div id="titles-list" class="space-y-2.5"></div>
+              </div>
+              <div class="pt-4 border-t border-graphite-700">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                  <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-images text-amber-400"></i> 3 Variações de Thumbnail A/B/C (16:9)
+                  </h3>
+                  <span class="text-xs text-zinc-400">Gere a imagem real por IA e baixe em .PNG</span>
+                </div>
+                <div id="thumbnails-grid" class="grid grid-cols-1 gap-4"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- ABA 2: ROTEIRO PRONTO (EDITÁVEL + EXPANDIR + WEB SPEECH EN-US)  -->
+          <!-- =============================================================== -->
+          <div id="tab-script" class="tab-panel hidden space-y-5 fade-in">
+            <div id="empty-script" class="text-center py-10 space-y-3">
+              <i class="fa-solid fa-scroll text-3xl text-zinc-600"></i>
+              <p class="text-sm text-zinc-400">Gere o pacote com IA para liberar o roteiro anti-robô em 6 blocos com áudio EN-US e expansão por bloco.</p>
+              <button type="button" onclick="generateCompletePackage()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold cursor-pointer">⚡ Gerar Roteiro Agora</button>
+            </div>
+
+            <div id="content-script" class="hidden space-y-5">
+              <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <div class="px-3 py-1.5 rounded-lg bg-graphite-950 border border-graphite-700 text-xs font-mono text-amber-300">
+                    <i class="fa-solid fa-align-left mr-1"></i> <span id="script-word-count">0</span> palavras
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-graphite-950 border border-graphite-700 text-xs font-mono text-emerald-300">
+                    <i class="fa-regular fa-clock mr-1"></i> ~<span id="script-duration-est">0</span> min de narração
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="copyCleanScriptText()" class="px-3 py-2 rounded-xl bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-bold transition cursor-pointer">
+                    🎙️ Copiar Texto Limpo
+                  </button>
+                  <button type="button" onclick="downloadCleanTTS()" class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition cursor-pointer">
+                    ⬇️ Baixar .txt (TTS)
+                  </button>
+                  <button type="button" id="btn-speech-preview" onclick="toggleSpeechPreview()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer">
+                    🔊 Ouvir Prévia (EN-US)
+                  </button>
+                </div>
+              </div>
+              <div id="script-blocks-list" class="space-y-4"></div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- ABA 3: CENAS & TRILHA (5-8s + PRÉVIA VISUAL + SUNO/LYRIA)       -->
+          <!-- =============================================================== -->
+          <div id="tab-scenes" class="tab-panel hidden space-y-6 fade-in">
+            <!-- Trilha Base Fixa do Canal (sempre visível!) -->
+            <div class="p-4 rounded-xl bg-graphite-850 border border-amber-500/30 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-2">
+                  <i class="fa-solid fa-music"></i> Trilha Sonora Fixa do Canal (Suno / Lyria — 70 BPM)
+                </h3>
+                <button type="button" onclick="copyTextWithToast(document.getElementById('musicPromptBase').value, 'Prompt Suno/Lyria copiado!')"
+                  class="px-3 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Copiar Prompt
+                </button>
+              </div>
+              <div id="fixed-music-preview" class="text-xs font-mono text-zinc-300 bg-graphite-950 p-3 rounded-lg border border-graphite-700"></div>
+            </div>
+
+            <div id="empty-scenes" class="text-center py-8 space-y-3">
+              <i class="fa-solid fa-film text-3xl text-zinc-600"></i>
+              <p class="text-sm text-zinc-400">Gere o pacote com IA para criar a decupagem cena a cena (5–8s), variações musicais e gerar prévias visuais em 16:9.</p>
+              <button type="button" onclick="generateCompletePackage()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold cursor-pointer">⚡ Gerar Cenas Agora</button>
+            </div>
+
+            <div id="content-scenes" class="hidden space-y-6">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white mb-3">🎵 Variações de Trilha por Fase do Vídeo (Suno / Lyria)</h3>
+                <div id="soundtracks-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+              </div>
+              <div class="pt-4 border-t border-graphite-700">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-white">🎞️ Decupagem Cena a Cena</h3>
+                    <p id="scenes-pace-note" class="text-xs text-zinc-400">Cenas conceituais Dark Chiaroscuro de 5–8 segundos com Dynamic Zoom</p>
+                  </div>
+                  <button type="button" id="btn-more-scenes" onclick="generateMoreScenes()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer shrink-0">
+                    ➕ Gerar +5 Cenas com IA
+                  </button>
+                </div>
+                <div id="scenes-list" class="space-y-4"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- ABA 4: SEO & MONETIZAÇÃO (DESCRIÇÃO, TAGS, CAPÍTULOS, AFILIADO) -->
+          <!-- =============================================================== -->
+          <div id="tab-seo" class="tab-panel hidden space-y-5 fade-in">
+            <div id="empty-seo" class="text-center py-10 space-y-3">
+              <i class="fa-solid fa-sack-dollar text-3xl text-zinc-600"></i>
+              <p class="text-sm text-zinc-400">Gere o pacote com IA para receber descrição otimizada, capítulos, tags e comentário fixado com o livro afiliado da Amazon.</p>
+              <button type="button" onclick="generateCompletePackage()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold cursor-pointer">⚡ Gerar SEO &amp; Oferta</button>
+            </div>
+
+            <div id="content-seo" class="hidden space-y-5">
+              <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white">📝 Descrição Otimizada para YouTube</h3>
+                  <button type="button" onclick="copyTextWithToast(getActiveProject()?.generated?.seo?.description || '', 'Descrição copiada!')" class="px-3 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 cursor-pointer">
+                    <i class="fa-regular fa-copy mr-1"></i> Copiar
+                  </button>
+                </div>
+                <pre id="seo-description" class="text-xs sm:text-sm text-zinc-300 whitespace-pre-wrap font-sans bg-graphite-950 p-3.5 rounded-xl border border-graphite-700 leading-relaxed"></pre>
+              </div>
+
+              <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white">⏱️ Capítulos / Timestamps</h3>
+                  <button type="button" onclick="copyChapters()" class="px-3 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 cursor-pointer">
+                    <i class="fa-regular fa-copy mr-1"></i> Copiar
+                  </button>
+                </div>
+                <div id="seo-chapters" class="text-xs sm:text-sm font-mono text-zinc-300 bg-graphite-950 p-3.5 rounded-xl border border-graphite-700 space-y-1"></div>
+              </div>
+
+              <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-white">🏷️ Tags de Busca (SEO)</h3>
+                  <button type="button" onclick="copyAllTags()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 cursor-pointer">
+                    <i class="fa-regular fa-copy mr-1"></i> Copiar separadas por vírgula
+                  </button>
+                </div>
+                <div id="seo-tags" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div class="bg-graphite-850 border border-amber-500/35 rounded-xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-amber-300">📌 Comentário Fixado Persuasivo (Afiliado Amazon Associates)</h3>
+                  <button type="button" onclick="copyTextWithToast(getActiveProject()?.generated?.seo?.pinnedComment || '', 'Comentário fixado copiado!')" class="px-3 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 cursor-pointer">
+                    <i class="fa-regular fa-copy mr-1"></i> Copiar
+                  </button>
+                </div>
+                <p id="seo-pinned-comment" class="text-xs sm:text-sm text-zinc-200 whitespace-pre-wrap bg-graphite-950 p-3.5 rounded-xl border border-graphite-700 leading-relaxed"></p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/35 flex items-start gap-3">
+                <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <i class="fa-solid fa-shield-halved text-lg"></i>
+                </div>
+                <div class="space-y-1">
+                  <h4 class="text-sm font-bold text-amber-300">Blindagem de Monetização no YouTube Studio</h4>
+                  <p class="text-xs text-zinc-300 leading-relaxed">
+                    Ao enviar cenas realistas geradas por IA, marque a declaração <strong>"Conteúdo alterado ou sintético"</strong> no YouTube Studio. Isso protege o canal contra desmonetização e não reduz a entrega orgânica.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- ABA 5: KIT DAVINCI RESOLVE 21 FREE (AUTO-EDITOR + 7 PASSOS)     -->
+          <!-- =============================================================== -->
+          <div id="tab-davinci" class="tab-panel hidden space-y-6 fade-in">
+            <!-- Gerador Auto-Editor (.XML) -->
+            <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 sm:p-5 space-y-4">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-terminal text-emerald-400"></i> Gerador de Comando — Auto-Editor (.XML para DaVinci 21 Free)
+                </h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Corta silêncios automaticamente e gera uma timeline pronta para importar via <strong>File &gt; Import &gt; Timeline</strong>.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ae-filename" class="block text-xs font-semibold text-zinc-300 mb-1">Arquivo de áudio (EN-US)</label>
+                  <input type="text" id="ae-filename" value="narracao_video1.wav" oninput="handleAutoEditorChange()"
+                    class="w-full bg-graphite-950 border border-graphite-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                </div>
+                <div>
+                  <label for="ae-margin" class="block text-xs font-semibold text-zinc-300 mb-1">Margem de respiração</label>
+                  <input type="text" id="ae-margin" value="0.15s" oninput="handleAutoEditorChange()"
+                    class="w-full bg-graphite-950 border border-graphite-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                </div>
+              </div>
+              <div class="bg-graphite-950 border border-emerald-500/35 rounded-xl p-3 flex items-center justify-between gap-2">
+                <code id="ae-command-output" class="text-xs sm:text-sm font-mono text-emerald-300 break-all">auto-editor narracao_video1.wav --margin 0.15s --export resolve</code>
+                <button type="button" onclick="copyTextWithToast(document.getElementById('ae-command-output').textContent, 'Comando Auto-Editor copiado!')"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold shrink-0 cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Copiar
+                </button>
+              </div>
+            </div>
+
+            <!-- Checklist Interativo de 7 Passos (TEMPLATE_PSICOLOGIA_EN) por Vídeo -->
+            <div class="bg-graphite-850 border border-graphite-700 rounded-xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-amber-400"></i> Checklist Interativo — TEMPLATE_PSICOLOGIA_EN (7 Passos)
+                  </h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">O progresso é salvo <strong>individualmente para este vídeo</strong> e sincronizado na nuvem.</p>
+                </div>
+                <span id="davinci-progress-label" class="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-lg border border-emerald-500/35">0/7</span>
+              </div>
+              <div class="w-full h-2 bg-graphite-950 rounded-full overflow-hidden border border-graphite-700">
+                <div id="davinci-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="davinci-checklist-items" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- ABA 6: PROMPT MESTRE XML + MARKDOWN (COMPILADO AO VIVO)         -->
+          <!-- =============================================================== -->
+          <div id="tab-prompt" class="tab-panel hidden space-y-4 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-code text-amber-400"></i> Prompt Mestre XML + Markdown (Atualizado ao Vivo)
+                </h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Pronto para copiar e colar em qualquer IA (Gemini, Claude, ChatGPT) mesmo sem chave API configurada.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="copyTextWithToast(document.getElementById('master-prompt-output').textContent, 'Prompt Mestre copiado!')"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+                  <i class="fa-regular fa-copy"></i> Copiar Prompt
+                </button>
+                <button type="button" onclick="downloadMasterPrompt()"
+                  class="px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-zinc-200 text-xs font-semibold transition cursor-pointer">
+                  ⬇️ .txt
+                </button>
+              </div>
+            </div>
+            <pre id="master-prompt-output" class="bg-graphite-950 border border-graphite-700 rounded-xl p-4 text-xs font-mono text-zinc-200 whitespace-pre-wrap leading-relaxed max-h-[580px] overflow-y-auto"></pre>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Buffer oculto para cópia segura via execCommand (compatível com iFrame/Mobile) -->
+  <textarea id="clipboard-buffer" class="sr-only" aria-hidden="true"></textarea>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES, MODELOS GEMINI & DADOS BASE (PRESETS + 5 VÍDEOS + 7 PASSOS)
+    // =========================================================================
+    const ENV_API_KEY = ""; // Deixe vazio: no Canvas Preview a chave é injetada automaticamente.
+    const STORAGE_KEYS = {
+      WORKSPACE: "dc_studio_v2_workspace",
+      API_KEY: "dc_studio_v2_user_apikey",
+      SYNC_CFG: "dc_studio_v2_sync_config"
+    };
+
+    const ALL_TRIGGERS = [
+      "Curiosidade & Open Loops",
+      "Autoridade",
+      "Contraste & Ancoragem",
+      "Antecipação",
+      "Desejo & Poder Pessoal",
+      "Inimigo Comum",
+      "Prova Social"
+    ];
+
+    // 4 Presets completos — sendo "psychology_en" o padrão carregado na abertura
+    const CHANNEL_PRESETS = {
+      psychology_en: {
+        name: "⭐ Meu Canal: Psicologia EN (Dark Chiaroscuro)",
+        subtitle: "Psicologia & Comportamento • EN-US • Dark Chiaroscuro",
+        rpmBadge: "Alto RPM (EN-US)",
+        config: {
+          topic: "7 Psychological Tricks to Read Anyone Instantly",
+          coverTextHint: "READ ANYONE",
+          language: "Inglês (EN-US — Alto RPM)",
+          duration: "14–16 min (Mid-roll ideal)",
+          tone: "Filosófico, Calmo & Autoritativo (Estoico)",
+          scenePace: "5 a 8 segundos por cena (Hipnótico / Fácil de editar)",
+          triggers: ["Curiosidade & Open Loops", "Autoridade", "Contraste & Ancoragem", "Antecipação", "Desejo & Poder Pessoal"],
+          visualStyle: "Cinematic dark minimalist photography of [SCENE], dramatic chiaroscuro lighting, deep shadows, subtle warm amber rim light, moody philosophical atmosphere, ultra-detailed, 35mm film grain, 16:9 aspect ratio, no text, no watermark",
+          musicPromptBase: "Dark ambient minimalist cinematic instrumental, deep slow cello drones, subtle soft piano notes with heavy reverb, mysterious and contemplative psychology documentary mood, steady slow tempo 70 BPM, no drums, no vocals, loop-friendly background music",
+          outlierRef: "Dark Psychology & Stoicism channels (100k+ views on small channels, calm audiobook visual rhythm)",
+          offerType: "Link de Afiliado (Amazon Associates EUA — Livro no Comentário Fixado)",
+          offerDetails: "What Every BODY is Saying — Joe Navarro (Amazon Associates EUA)"
+        }
+      },
+      history_en: {
+        name: "Mistérios Históricos (EN)",
+        subtitle: "História Oculta & Mistérios Reais • EN-US • Documentário",
+        rpmBadge: "Alto Alcance (EN)",
+        config: {
+          topic: "The Forgotten Underground City of Derinkuyu Built for 20,000 People — Who Were They Hiding From?",
+          coverTextHint: "WHO HID HERE?",
+          language: "Inglês (EN-US — Alto RPM)",
+          duration: "16–20 min (Deep dive)",
+          tone: "Investigativo & Suspense",
+          scenePace: "3 a 5 segundos por cena (Dinâmico / Documentário)",
+          triggers: ["Curiosidade & Open Loops", "Autoridade", "Antecipação"],
+          visualStyle: "Cinematic historical documentary shot of [SCENE], atmospheric dust particles, dramatic volumetric torchlight, deep shadows, hyper-realistic 8k textures, 16:9 widescreen, no text",
+          musicPromptBase: "Mysterious dark historical documentary underscore, deep cinematic cello ostinato, subtle ambient wind textures, suspenseful slow build, 80 BPM, instrumental only, no vocals",
+          outlierRef: "Why Nobody Is Allowed to Enter This Underground City in Turkey (1.4M views)",
+          offerType: "Link de Afiliado (Amazon Associates EUA — Livro no Comentário Fixado)",
+          offerDetails: "Sapiens: A Brief History of Humankind — Yuval Noah Harari (Amazon Associates)"
+        }
+      },
+      finance_en: {
+        name: "Finanças & Negócios (EN)",
+        subtitle: "Bastidores de Negócios & Riqueza • EN-US • RPM Máximo",
+        rpmBadge: "RPM Máximo ($15+)",
+        config: {
+          topic: "The Quiet Money Habits Keeping High Earners Broke — And How the Top 1% Structure Cashflow",
+          coverTextHint: "WHY THEY STAY BROKE",
+          language: "Inglês (EN-US — Alto RPM)",
+          duration: "14–16 min (Mid-roll ideal)",
+          tone: "Analítico de Negócios & Estratégia",
+          scenePace: "5 a 8 segundos por cena (Hipnótico / Fácil de editar)",
+          triggers: ["Curiosidade & Open Loops", "Contraste & Ancoragem", "Inimigo Comum", "Autoridade"],
+          visualStyle: "Ultra-clean dark luxury minimalist cinematography of [SCENE], sleek architectural glass and matte black marble, subtle gold reflections, dramatic moody studio lighting, 16:9 aspect ratio, no text",
+          musicPromptBase: "Modern sleek corporate dark ambient instrumental, subtle muted synth pulse, minimal piano chords, focused strategic wealth documentary mood, 85 BPM, no vocals",
+          outlierRef: "How the Ultra-Wealthy Hide Money in Plain Sight (800k+ views)",
+          offerType: "Link de Afiliado (Amazon Associates EUA — Livro no Comentário Fixado)",
+          offerDetails: "The Psychology of Money — Morgan Housel (Amazon Associates EUA)"
+        }
+      },
+      science_en: {
+        name: "Curiosidades & Ciência (EN)",
+        subtitle: "Espaço, Física & Cenários 'E se...' • EN-US • Viral",
+        rpmBadge: "Viral Global (EN)",
+        config: {
+          topic: "What Happens Second by Second If You Fall Into a Supermassive Black Hole",
+          coverTextHint: "SECOND BY SECOND",
+          language: "Inglês (EN-US — Alto RPM)",
+          duration: "12–14 min (Mid-roll ágil)",
+          tone: "Documentário Cinematográfico",
+          scenePace: "3 a 5 segundos por cena (Dinâmico / Documentário)",
+          triggers: ["Curiosidade & Open Loops", "Autoridade", "Antecipação"],
+          visualStyle: "Epic sci-fi space documentary visualization of [SCENE], deep obsidian cosmos, glowing amber accretion disk light, hyper-detailed astronomical realism, IMAX 16:9, no text",
+          musicPromptBase: "Epic cosmic dark ambient synthesizer score, deep Hans Zimmer style sub-bass swells, ethereal celestial pads, awe-inspiring space documentary mood, 75 BPM, instrumental only",
+          outlierRef: "What Would Happen If You Fell Into TON 618 (2M+ views)",
+          offerType: "Link de Afiliado (Amazon Associates EUA — Livro no Comentário Fixado)",
+          offerDetails: "Astrophysics for People in a Hurry — Neil deGrasse Tyson (Amazon Associates)"
+        }
+      }
+    };
+
+    // Grade Inicial Clicável: Primeiros 5 Vídeos de Psicologia EN
+    const STARTER_VIDEOS_PSYCHOLOGY = [
+      {
+        num: 1,
+        title: "7 Psychological Tricks to Read Anyone Instantly",
+        cover: "READ ANYONE",
+        duration: "14–16 min (Mid-roll ideal)",
+        book: "What Every BODY is Saying — Joe Navarro (Amazon Associates EUA)"
+      },
+      {
+        num: 2,
+        title: "Why Staying Silent Makes You Instantly More Powerful",
+        cover: "STAY SILENT",
+        duration: "12–14 min (Mid-roll ágil)",
+        book: "The 48 Laws of Power — Robert Greene (Amazon Associates EUA)"
+      },
+      {
+        num: 3,
+        title: "Dark Psychology Tactics People Use on You Every Day",
+        cover: "DON'T FALL",
+        duration: "16–20 min (Deep dive)",
+        book: "Influence: The Psychology of Persuasion — Robert Cialdini (Amazon Associates EUA)"
+      },
+      {
+        num: 4,
+        title: "How to Control Your Emotions Like a Stoic Under Pressure",
+        cover: "ZERO REACTION",
+        duration: "14–16 min (Mid-roll ideal)",
+        book: "Meditations — Marcus Aurelius (Amazon Associates EUA)"
+      },
+      {
+        num: 5,
+        title: "10 Quiet Habits of Mentally Unbreakable People",
+        cover: "UNBREAKABLE",
+        duration: "14–16 min (Mid-roll ideal)",
+        book: "Thinking, Fast and Slow — Daniel Kahneman (Amazon Associates EUA)"
+      }
+    ];
+
+    // Checklist Interativo de 7 Passos do TEMPLATE_PSICOLOGIA_EN (DaVinci Resolve 21 Free)
+    const DAVINCI_7_STEPS = [
+      { title: "Preparar Arquivos Base (100% Grátis)", desc: "Gerar voz EN-US limpa (Clipchamp, Edge-TTS ou AI Studio), rodar Auto-Editor (.xml) e transcrever legenda (.srt) no Whisper." },
+      { title: "Configurar Projeto em 4K (TEMPLATE_PSICOLOGIA_EN)", desc: "Engrenagem (canto inferior direito) > Master Settings > 3840 x 2160 Ultra HD em 24 ou 30 fps > Save." },
+      { title: "Ativar Acervo Fixo (Power Bins)", desc: "Menu View > Show Power Bins > arrastar sua trilha Suno/Lyria 70 BPM e 2–3 SFX sutis (soft whoosh, low drone) para reutilizar sempre." },
+      { title: "Montar as 4 Faixas na Aba Edit", desc: "A1: Voz narrada (.xml) | A2: Trilha Suno em loop | V1: Imagens Dark Chiaroscuro em sequência (5 a 8 segundos cada)." },
+      { title: "Movimento Automático sem Animar (Dynamic Zoom)", desc: "Selecionar todas as imagens em V1 > Inspector > ligar Dynamic Zoom (Ease In and Out) + Adjustment Clip em V2 com vinheta escura leve." },
+      { title: "Padronizar Legendas (.SRT na Faixa ST1)", desc: "Arrastar o .srt para o topo > Inspector > Track > Style: Montserrat Bold, tamanho 45–55 e Drop Shadow ativado." },
+      { title: "Mixar na Fairlight & Exportar 4K (Codec VP09)", desc: "Fairlight: baixar trilha A2 para -22 dB a -26 dB. Deliver: MP4, H.264, 3840x2160, Audio > Normalize YouTube (-14 LUFS) > Render All." }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL EM MEMÓRIA & CACHE DE IMAGENS DA SESSÃO
+    // =========================================================================
+    let workspace = null;
+    let syncConfig = { token: "", gistId: "", autoSync: false, lastSyncAt: null };
+    let sessionImageCache = {}; // { [projectId]: { thumbs: {0: dataUrl}, scenes: {0: dataUrl} } }
+    let autoSyncTimer = null;
+    let isSpeaking = false;
+    let deleteConfirmId = null;
+    let deleteConfirmTimer = null;
+    let activeTabId = "tab-packaging";
+
+    // =========================================================================
+    // GERENCIAMENTO DE WORKSPACE & PROJETOS (LOCALSTORAGE + AUTO-SYNC)
+    // =========================================================================
+    function createProjectObject(presetKey = "psychology_en", customOverrides = {}) {
+      const preset = CHANNEL_PRESETS[presetKey] || CHANNEL_PRESETS.psychology_en;
+      const cfg = JSON.parse(JSON.stringify(preset.config));
+      Object.assign(cfg, customOverrides);
+      const now = Date.now();
+      return {
+        id: "proj_" + now + "_" + Math.random().toString(36).slice(2, 6),
+        presetKey,
+        title: cfg.topic || "Novo Vídeo Dark",
+        createdAt: now,
+        updatedAt: now,
+        config: cfg,
+        davinciChecklist: {},
+        autoEditor: { filename: "narracao_video1.wav", margin: "0.15s" },
+        generated: null
+      };
+    }
+
+    function loadWorkspace() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.WORKSPACE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            workspace = parsed;
+            if (!workspace.projects.some(p => p.id === workspace.activeProjectId)) {
+              workspace.activeProjectId = workspace.projects[0].id;
+            }
+            return;
+          }
+        }
+      } catch (e) { /* reinicia padrão se corrompido */ }
+
+      const initialProj = createProjectObject("psychology_en");
+      workspace = {
+        version: 2,
+        activeProjectId: initialProj.id,
+        updatedAt: Date.now(),
+        projects: [initialProj]
+      };
+      persistWorkspace(false);
+    }
+
+    function getActiveProject() {
+      if (!workspace || !workspace.projects.length) return null;
+      return workspace.projects.find(p => p.id === workspace.activeProjectId) || workspace.projects[0];
+    }
+
+    function buildLightweightWorkspace(ws) {
+      // Remove imagens base64 pesadas antes de salvar no localStorage/Gist
+      const copy = JSON.parse(JSON.stringify(ws));
+      (copy.projects || []).forEach(p => {
+        if (p.generated) {
+          (p.generated.thumbnails || []).forEach(t => delete t.generatedImage);
+          (p.generated.scenes || []).forEach(s => delete s.generatedImage);
+        }
+      });
+      return copy;
+    }
+
+    function persistWorkspace(triggerAutoSync = true) {
+      if (!workspace) return;
+      workspace.updatedAt = Date.now();
+      const light = buildLightweightWorkspace(workspace);
+      try {
+        localStorage.setItem(STORAGE_KEYS.WORKSPACE, JSON.stringify(light));
+      } catch (e) {
+        showToast("Armazenamento local cheio", "Exporte um backup .json ou exclua projetos antigos.", true);
+      }
+      updateProjectsCountBadge();
+      if (triggerAutoSync && syncConfig.autoSync && syncConfig.token && syncConfig.gistId) {
+        clearTimeout(autoSyncTimer);
+        setSyncStatusUI("syncing", "Sincronizando...");
+        autoSyncTimer = setTimeout(() => {
+          syncPushToGist(true);
+        }, 1600);
+      }
+    }
+
+    function updateProjectsCountBadge() {
+      const el = document.getElementById("projects-count-badge");
+      if (el && workspace) el.textContent = workspace.projects.length;
+    }
+
+    // =========================================================================
+    // SINCRONIZAÇÃO EM NUVEM (GITHUB GIST API + BACKUP .JSON)
+    // =========================================================================
+    function loadSyncSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SYNC_CFG);
+        if (raw) syncConfig = { ...syncConfig, ...JSON.parse(raw) };
+      } catch (e) {}
+      refreshSyncInputsAndStatus();
+    }
+
+    function refreshSyncInputsAndStatus() {
+      const tokenEl = document.getElementById("sync-gh-token");
+      const gistEl = document.getElementById("sync-gist-id");
+      const autoEl = document.getElementById("sync-auto-toggle");
+      if (tokenEl) tokenEl.value = syncConfig.token || "";
+      if (gistEl) gistEl.value = syncConfig.gistId || "";
+      if (autoEl) autoEl.checked = !!syncConfig.autoSync;
+
+      const infoEl = document.getElementById("sync-last-info");
+      if (syncConfig.token && syncConfig.gistId) {
+        setSyncStatusUI("synced", "Sincronizado");
+        if (infoEl) {
+          infoEl.textContent = syncConfig.lastSyncAt
+            ? `Última sincronização: ${new Date(syncConfig.lastSyncAt).toLocaleString("pt-BR")}`
+            : "Nuvem vinculada — pronta para sincronizar.";
+        }
+      } else {
+        setSyncStatusUI("local", "Local");
+        if (infoEl) infoEl.textContent = "Status: Modo Local (sem nuvem vinculada)";
+      }
+    }
+
+    function setSyncStatusUI(state, label) {
+      const dot = document.getElementById("sync-status-dot");
+      const txt = document.getElementById("sync-status-label");
+      const btn = document.getElementById("btn-header-sync");
+      if (!dot || !txt || !btn) return;
+
+      txt.textContent = label;
+      if (state === "synced") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]";
+        txt.className = "hidden sm:inline text-[10px] font-mono text-emerald-400";
+        btn.className = "px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-200 transition flex items-center gap-2 cursor-pointer";
+      } else if (state === "syncing") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        txt.className = "hidden sm:inline text-[10px] font-mono text-amber-300";
+        btn.className = "px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs font-semibold text-amber-200 transition flex items-center gap-2 cursor-pointer";
+      } else if (state === "error") {
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        txt.className = "hidden sm:inline text-[10px] font-mono text-rose-300";
+        btn.className = "px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/40 text-xs font-semibold text-rose-200 transition flex items-center gap-2 cursor-pointer";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-zinc-500";
+        txt.className = "hidden sm:inline text-[10px] font-mono text-zinc-400";
+        btn.className = "px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-2 cursor-pointer";
+      }
+    }
+
+    function saveSyncSettings(showFeedback = false) {
+      syncConfig.token = document.getElementById("sync-gh-token").value.trim();
+      syncConfig.gistId = document.getElementById("sync-gist-id").value.trim();
+      syncConfig.autoSync = document.getElementById("sync-auto-toggle").checked;
+      localStorage.setItem(STORAGE_KEYS.SYNC_CFG, JSON.stringify(syncConfig));
+      refreshSyncInputsAndStatus();
+      if (showFeedback) showToast("Credenciais salvas!", "Pronto para sincronizar com sua nuvem GitHub Gist.");
+    }
+
+    async function createPrivateCloudGist() {
+      saveSyncSettings(false);
+      if (!syncConfig.token) {
+        showToast("Informe o Token do GitHub", "Cole primeiro seu Personal Access Token com escopo 'gist'.", true);
+        return;
+      }
+
+      const btn = document.getElementById("btn-create-gist");
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Criando...`;
+      setSyncStatusUI("syncing", "Criando...");
+
+      try {
+        const payload = {
+          description: "DarkChannel AI Studio v2 — Private Sync Workspace",
+          public: false,
+          files: {
+            "darkchannel-studio-sync.json": {
+              content: JSON.stringify(buildLightweightWorkspace(workspace), null, 2)
+            }
+          }
+        };
+
+        const res = await fetch("https://api.github.com/gists", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${syncConfig.token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${res.status} — verifique se o token possui escopo 'gist'.`);
+        }
+
+        const data = await res.json();
+        syncConfig.gistId = data.id;
+        syncConfig.lastSyncAt = Date.now();
+        localStorage.setItem(STORAGE_KEYS.SYNC_CFG, JSON.stringify(syncConfig));
+        refreshSyncInputsAndStatus();
+        showToast("Nuvem Privada Criada!", `Gist ID ${data.id.slice(0, 8)}... vinculado com sucesso.`);
+      } catch (err) {
+        setSyncStatusUI("error", "Erro Sync");
+        showToast("Erro ao criar nuvem", err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    async function syncPushToGist(silent = false) {
+      saveSyncSettings(false);
+      if (!syncConfig.token || !syncConfig.gistId) {
+        if (!silent) showToast("Configure Token e Gist ID", "Use 'Criar Nuvem Privada' no 1º dispositivo.", true);
+        return;
+      }
+
+      setSyncStatusUI("syncing", "Enviando...");
+      try {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
+          method: "PATCH",
+          headers: {
+            "Authorization": `Bearer ${syncConfig.token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            files: {
+              "darkchannel-studio-sync.json": {
+                content: JSON.stringify(buildLightweightWorkspace(workspace), null, 2)
+              }
+            }
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Erro HTTP ${res.status}`);
+        }
+
+        syncConfig.lastSyncAt = Date.now();
+        localStorage.setItem(STORAGE_KEYS.SYNC_CFG, JSON.stringify(syncConfig));
+        refreshSyncInputsAndStatus();
+        if (!silent) showToast("Enviado para a Nuvem!", "Workspace atualizado no GitHub Gist.");
+      } catch (err) {
+        setSyncStatusUI("error", "Erro Sync");
+        if (!silent) showToast("Falha ao enviar (Push)", err.message, true);
+      }
+    }
+
+    async function fetchRemoteWorkspaceFromGist() {
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncConfig.gistId)}`, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${syncConfig.token}`,
+          "Accept": "application/vnd.github+json"
+        }
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `Erro HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const file = data.files?.["darkchannel-studio-sync.json"] || Object.values(data.files || {})[0];
+      if (!file || !file.content) throw new Error("Arquivo darkchannel-studio-sync.json não encontrado no Gist.");
+      return JSON.parse(file.content);
+    }
+
+    async function syncPullFromGist() {
+      saveSyncSettings(false);
+      if (!syncConfig.token || !syncConfig.gistId) {
+        showToast("Configure Token e Gist ID", "Cole o Token e o Gist ID da sua nuvem.", true);
+        return;
+      }
+
+      setSyncStatusUI("syncing", "Baixando...");
+      try {
+        const remote = await fetchRemoteWorkspaceFromGist();
+        if (!remote || !Array.isArray(remote.projects) || !remote.projects.length) {
+          throw new Error("A nuvem não contém projetos válidos.");
+        }
+        workspace = remote;
+        persistWorkspace(false);
+        syncConfig.lastSyncAt = Date.now();
+        localStorage.setItem(STORAGE_KEYS.SYNC_CFG, JSON.stringify(syncConfig));
+        refreshSyncInputsAndStatus();
+        hydrateUIFromActiveProject();
+        showToast("Baixado da Nuvem!", `${workspace.projects.length} projeto(s) restaurados.`);
+      } catch (err) {
+        setSyncStatusUI("error", "Erro Sync");
+        showToast("Falha ao baixar (Pull)", err.message, true);
+      }
+    }
+
+    async function syncNowMerge() {
+      saveSyncSettings(false);
+      if (!syncConfig.token || !syncConfig.gistId) {
+        showToast("Configure Token e Gist ID", "Crie uma nuvem privada ou cole um Gist ID existente.", true);
+        return;
+      }
+
+      setSyncStatusUI("syncing", "Sincronizando...");
+      try {
+        const remote = await fetchRemoteWorkspaceFromGist();
+        // Merge inteligente por ID mantendo a versão mais recente (updatedAt) de cada projeto
+        const mergedMap = new Map();
+        (remote.projects || []).forEach(p => mergedMap.set(p.id, p));
+        (workspace.projects || []).forEach(localP => {
+          const remP = mergedMap.get(localP.id);
+          if (!remP || (localP.updatedAt || 0) >= (remP.updatedAt || 0)) {
+            mergedMap.set(localP.id, localP);
+          }
+        });
+
+        workspace.projects = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        if (!workspace.projects.some(p => p.id === workspace.activeProjectId)) {
+          workspace.activeProjectId = workspace.projects[0].id;
+        }
+        persistWorkspace(false);
+        await syncPushToGist(true);
+        hydrateUIFromActiveProject();
+        showToast("Sincronização Concluída!", `${workspace.projects.length} projeto(s) unificados entre nuvem e local.`);
+      } catch (err) {
+        setSyncStatusUI("error", "Erro Sync");
+        showToast("Erro na sincronização", err.message, true);
+      }
+    }
+
+    function exportWorkspaceJson() {
+      const content = JSON.stringify(buildLightweightWorkspace(workspace), null, 2);
+      const dateTag = new Date().toISOString().slice(0, 10);
+      triggerFileDownload(content, `darkchannel-workspace-${dateTag}.json`, "application/json;charset=utf-8");
+      showToast("Backup .JSON exportado!", "Guarde ou envie para o seu outro dispositivo.");
+    }
+
+    function importWorkspaceJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || !Array.isArray(imported.projects) || !imported.projects.length) {
+            throw new Error("Arquivo inválido: nenhum projeto encontrado.");
+          }
+          // Merge inteligente com projetos locais existentes
+          const map = new Map();
+          (workspace.projects || []).forEach(p => map.set(p.id, p));
+          imported.projects.forEach(impP => {
+            const cur = map.get(impP.id);
+            if (!cur || (impP.updatedAt || 0) >= (cur.updatedAt || 0)) {
+              map.set(impP.id, impP);
+            }
+          });
+          workspace.projects = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          workspace.activeProjectId = imported.activeProjectId || workspace.projects[0].id;
+          persistWorkspace(true);
+          hydrateUIFromActiveProject();
+          toggleModal("modal-sync", false);
+          showToast("Workspace importado!", `${imported.projects.length} projeto(s) mesclados com sucesso.`);
+        } catch (err) {
+          showToast("Erro ao importar .JSON", err.message, true);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // GERENCIAMENTO DA CHAVE API GEMINI (LOCALSTORAGE)
+    // =========================================================================
+    function getUserApiKey() {
+      return (localStorage.getItem(STORAGE_KEYS.API_KEY) || "").trim();
+    }
+
+    function refreshApiKeyUI() {
+      const userKey = getUserApiKey();
+      const dot = document.getElementById("api-status-dot");
+      const label = document.getElementById("api-status-label");
+      const btn = document.getElementById("btn-header-apikey");
+      const note = document.getElementById("apikey-status-note");
+
+      if (userKey) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]";
+        label.textContent = "Conectada";
+        label.className = "hidden sm:inline text-[10px] font-mono text-emerald-400";
+        btn.className = "px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-200 transition flex items-center gap-2 cursor-pointer";
+        if (note) note.innerHTML = `<span class="text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Chave própria ativa</span> (terminada em ...${escapeHtml(userKey.slice(-4))}). Funcionará no PC local e hospedado online.`;
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        label.textContent = "Preview";
+        label.className = "hidden sm:inline text-[10px] font-mono text-amber-300";
+        btn.className = "px-3 py-2 rounded-xl bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-200 transition flex items-center gap-2 cursor-pointer";
+        if (note) note.innerHTML = `<span class="text-amber-300">Modo Preview do Chat:</span> usando chave automática do ambiente. Para uso externo, cole sua chave acima.`;
+      }
+    }
+
+    function openApiKeyModal() {
+      document.getElementById("input-api-key").value = getUserApiKey();
+      refreshApiKeyUI();
+      toggleModal("modal-apikey", true);
+    }
+
+    function saveAndTestApiKey() {
+      const val = document.getElementById("input-api-key").value.trim();
+      if (!val) {
+        clearUserApiKey();
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.API_KEY, val);
+      refreshApiKeyUI();
+      toggleModal("modal-apikey", false);
+      showToast("Chave API salva localmente!", "Suas gerações de texto e imagem usarão sua chave do Google AI Studio.");
+    }
+
+    function clearUserApiKey() {
+      localStorage.removeItem(STORAGE_KEYS.API_KEY);
+      document.getElementById("input-api-key").value = "";
+      refreshApiKeyUI();
+      showToast("Chave removida", "O app voltou a usar a chave automática do ambiente Preview.");
+    }
+
+    // =========================================================================
+    // BIBLIOTECA DE PROJETOS (CRIAR, ALTERNAR, DUPLICAR, EXCLUIR)
+    // =========================================================================
+    function openProjectsModal() {
+      renderProjectsList();
+      toggleModal("modal-projects", true);
+    }
+
+    function createNewProject(presetKey = "psychology_en") {
+      const newProj = createProjectObject(presetKey, { topic: "", coverTextHint: "" });
+      newProj.title = "Novo Vídeo sem Título";
+      workspace.projects.unshift(newProj);
+      workspace.activeProjectId = newProj.id;
+      persistWorkspace(true);
+      hydrateUIFromActiveProject();
+      renderProjectsList();
+      toggleModal("modal-projects", false);
+      document.getElementById("topic").focus();
+      showToast("Novo projeto criado!", "Escolha um vídeo da grade ou digite o tema.");
+    }
+
+    function selectProject(projId) {
+      if (!workspace.projects.some(p => p.id === projId)) return;
+      stopSpeechPreview();
+      workspace.activeProjectId = projId;
+      persistWorkspace(false);
+      hydrateUIFromActiveProject();
+      toggleModal("modal-projects", false);
+      showToast("Projeto carregado!", getActiveProject().title);
+    }
+
+    function duplicateProject(projId) {
+      const orig = workspace.projects.find(p => p.id === projId);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = "proj_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      copy.title = (orig.title || "Projeto") + " (Cópia)";
+      copy.createdAt = Date.now();
+      copy.updatedAt = Date.now();
+      workspace.projects.unshift(copy);
+      workspace.activeProjectId = copy.id;
+      persistWorkspace(true);
+      hydrateUIFromActiveProject();
+      renderProjectsList();
+      showToast("Projeto duplicado!", copy.title);
+    }
+
+    function requestDeleteProject(projId) {
+      if (workspace.projects.length <= 1) {
+        showToast("Mantenha ao menos 1 projeto", "Crie outro vídeo antes de excluir o último projeto.", true);
+        return;
+      }
+      if (deleteConfirmId === projId) {
+        // Confirmado!
+        clearTimeout(deleteConfirmTimer);
+        deleteConfirmId = null;
+        workspace.projects = workspace.projects.filter(p => p.id !== projId);
+        delete sessionImageCache[projId];
+        if (workspace.activeProjectId === projId) {
+          workspace.activeProjectId = workspace.projects[0].id;
+        }
+        persistWorkspace(true);
+        hydrateUIFromActiveProject();
+        renderProjectsList();
+        showToast("Projeto excluído.");
+      } else {
+        deleteConfirmId = projId;
+        renderProjectsList();
+        clearTimeout(deleteConfirmTimer);
+        deleteConfirmTimer = setTimeout(() => {
+          deleteConfirmId = null;
+          renderProjectsList();
+        }, 3500);
+      }
+    }
+
+    function renderProjectsList() {
+      const container = document.getElementById("projects-list");
+      const query = (document.getElementById("projects-search")?.value || "").toLowerCase().trim();
+      const list = (workspace?.projects || []).filter(p =>
+        !query ||
+        (p.title || "").toLowerCase().includes(query) ||
+        (p.config?.topic || "").toLowerCase().includes(query)
+      );
+
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-10 text-zinc-500 text-xs">Nenhum projeto encontrado para esse filtro.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const isActive = p.id === workspace.activeProjectId;
+        const doneSteps = Object.values(p.davinciChecklist || {}).filter(Boolean).length;
+        const hasAI = !!p.generated;
+        const isConfirming = deleteConfirmId === p.id;
+
+        return `
+          <div class="p-3.5 rounded-xl border transition ${isActive ? "bg-amber-500/10 border-amber-500/50" : "bg-graphite-850 border-graphite-700 hover:border-zinc-500"} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 cursor-pointer flex-1" onclick="selectProject('${p.id}')">
+                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                  ${isActive ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-graphite-950">Ativo</span>` : ""}
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${hasAI ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-graphite-950 text-zinc-400 border border-graphite-700"}">
+                    ${hasAI ? "✓ IA Gerada" : "Rascunho"}
+                  </span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-graphite-950 text-zinc-300 border border-graphite-700">
+                    DaVinci ${doneSteps}/7
+                  </span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white line-clamp-2">${escapeHtml(p.title || p.config?.topic || "Sem título")}</h4>
+                <p class="text-[11px] text-zinc-400 mt-1">${escapeHtml(p.config?.language || "")} • ${new Date(p.updatedAt || Date.now()).toLocaleDateString("pt-BR")}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-graphite-700/60">
+              <button type="button" onclick="selectProject('${p.id}')" class="px-2.5 py-1.5 rounded-lg ${isActive ? "bg-amber-500 text-graphite-950 font-bold" : "bg-graphite-950 hover:bg-graphite-800 text-zinc-200 border border-graphite-700"} text-[11px] transition cursor-pointer">
+                ${isActive ? "Aberto" : "Abrir"}
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="duplicateProject('${p.id}')" title="Duplicar" class="px-2.5 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-zinc-300 text-[11px] cursor-pointer">
+                  <i class="fa-regular fa-clone"></i>
+                </button>
+                <button type="button" onclick="requestDeleteProject('${p.id}')" class="px-2.5 py-1.5 rounded-lg ${isConfirming ? "bg-rose-600 text-white font-bold" : "bg-rose-500/10 hover:bg-rose-500/25 text-rose-300"} text-[11px] transition cursor-pointer">
+                  ${isConfirming ? "Confirmar?" : '<i class="fa-solid fa-trash"></i>'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // HIDRATAÇÃO DA UI, PRESETS, GRADE DOS 5 VÍDEOS & PROMPT MESTRE AO VIVO
+    // =========================================================================
+    function renderTriggersChips(selectedList = []) {
+      const container = document.getElementById("triggers-container");
+      container.innerHTML = ALL_TRIGGERS.map(trig => {
+        const active = selectedList.includes(trig);
+        return `
+          <button type="button" data-trigger="${escapeHtml(trig)}" onclick="toggleTriggerChip(this)"
+            class="trigger-chip ${active ? "active bg-amber-500/20 border-amber-500/60 text-amber-200" : "bg-graphite-950 border-graphite-700 text-zinc-400 hover:text-zinc-200"} px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer">
+            ${escapeHtml(trig)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleTriggerChip(btn) {
+      btn.classList.toggle("active");
+      const isAct = btn.classList.contains("active");
+      btn.className = isAct
+        ? "trigger-chip active bg-amber-500/20 border-amber-500/60 text-amber-200 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer"
+        : "trigger-chip bg-graphite-950 border-graphite-700 text-zinc-400 hover:text-zinc-200 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer";
+      handleFormChange();
+    }
+
+    function renderStarterVideosGrid() {
+      const proj = getActiveProject();
+      const currentTopic = (proj?.config?.topic || "").trim();
+      const container = document.getElementById("starter-grid");
+
+      container.innerHTML = STARTER_VIDEOS_PSYCHOLOGY.map((v, idx) => {
+        const selected = currentTopic === v.title;
+        return `
+          <button type="button" onclick="selectStarterVideo(${idx})"
+            class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer flex items-start gap-2.5 ${selected ? "bg-amber-500/15 border-amber-500/60" : "bg-graphite-950 border-graphite-700 hover:border-amber-500/40"}">
+            <span class="w-5 h-5 rounded-md ${selected ? "bg-amber-500 text-graphite-950" : "bg-graphite-800 text-zinc-400"} text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${v.num}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold ${selected ? "text-white" : "text-zinc-200"} leading-snug">${escapeHtml(v.title)}</p>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span class="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">${escapeHtml(v.cover)}</span>
+                <span class="text-[10px] text-zinc-400 truncate">${escapeHtml(v.book.split("—")[0].trim())}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectStarterVideo(index) {
+      const v = STARTER_VIDEOS_PSYCHOLOGY[index];
+      if (!v) return;
+      const proj = getActiveProject();
+      const psy = CHANNEL_PRESETS.psychology_en.config;
+
+      // Garante preset Psicologia EN + aplica vídeo escolhido
+      proj.presetKey = "psychology_en";
+      proj.config = {
+        ...psy,
+        topic: v.title,
+        coverTextHint: v.cover,
+        duration: v.duration,
+        offerDetails: v.book
+      };
+      proj.title = v.title;
+      proj.updatedAt = Date.now();
+      persistWorkspace(true);
+      hydrateUIFromActiveProject();
+      showToast(`Vídeo #${v.num} selecionado!`, `Capa "${v.cover}" e livro afiliado preenchidos.`);
+    }
+
+    function applyPreset(presetKey) {
+      const preset = CHANNEL_PRESETS[presetKey];
+      if (!preset) return;
+      const proj = getActiveProject();
+      proj.presetKey = presetKey;
+      proj.config = JSON.parse(JSON.stringify(preset.config));
+      proj.title = preset.config.topic;
+      proj.updatedAt = Date.now();
+      persistWorkspace(true);
+      hydrateUIFromActiveProject();
+      showToast(`Preset ativado: ${preset.name}`, "Configurações de canal e Prompt Mestre atualizados.");
+    }
+
+    function highlightActivePresetButton(presetKey) {
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        const key = btn.getAttribute("data-preset");
+        if (key === presetKey) {
+          btn.className = "preset-btn shrink-0 text-xs font-bold px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-amber-500/15 border-amber-500/60 text-amber-300";
+        } else {
+          btn.className = "preset-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 cursor-pointer bg-graphite-900 border-graphite-700 text-zinc-300 hover:border-zinc-500";
+        }
+      });
+    }
+
+    function hydrateUIFromActiveProject() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const cfg = proj.config;
+      const preset = CHANNEL_PRESETS[proj.presetKey] || CHANNEL_PRESETS.psychology_en;
+
+      document.getElementById("topic").value = cfg.topic || "";
+      document.getElementById("coverTextHint").value = cfg.coverTextHint || "";
+      document.getElementById("language").value = cfg.language || preset.config.language;
+      document.getElementById("duration").value = cfg.duration || preset.config.duration;
+      document.getElementById("tone").value = cfg.tone || preset.config.tone;
+      document.getElementById("scenePace").value = cfg.scenePace || preset.config.scenePace;
+      document.getElementById("visualStyle").value = cfg.visualStyle || preset.config.visualStyle;
+      document.getElementById("musicPromptBase").value = cfg.musicPromptBase || preset.config.musicPromptBase;
+      document.getElementById("outlierRef").value = cfg.outlierRef || "";
+      document.getElementById("offerType").value = cfg.offerType || preset.config.offerType;
+      document.getElementById("offerDetails").value = cfg.offerDetails || "";
+
+      document.getElementById("active-preset-subtitle").textContent = preset.subtitle;
+      document.getElementById("badge-rpm").textContent = preset.rpmBadge;
+      document.getElementById("offer-details-wrap").classList.toggle("hidden", (cfg.offerType || "").includes("Apenas AdSense"));
+
+      highlightActivePresetButton(proj.presetKey);
+      renderTriggersChips(cfg.triggers || preset.config.triggers);
+      renderStarterVideosGrid();
+
+      // Cabeçalho do Estúdio
+      document.getElementById("studio-project-title").textContent = proj.title || cfg.topic || "Novo Vídeo";
+      document.getElementById("studio-project-meta").textContent = `${cfg.language} • ${cfg.duration} • ${proj.generated ? "Pacote IA Pronto" : "Aguardando Geração IA"}`;
+      document.getElementById("project-ready-dot").className = proj.generated
+        ? "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
+        : "w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0";
+
+      // Trilha fixa + Auto-Editor + Checklist DaVinci + Prompt Mestre
+      document.getElementById("fixed-music-preview").textContent = cfg.musicPromptBase || "";
+      document.getElementById("ae-filename").value = proj.autoEditor?.filename || "narracao_video1.wav";
+      document.getElementById("ae-margin").value = proj.autoEditor?.margin || "0.15s";
+      updateAutoEditorCmd();
+      renderDavinciChecklist();
+      compileMasterPromptLive();
+
+      // Restaura abas de entregas geradas por IA (incluindo imagens da sessão em cache)
+      renderGeneratedDeliverables(proj);
+      updateProjectsCountBadge();
+    }
+
+    function handleFormChange() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const triggers = Array.from(document.querySelectorAll(".trigger-chip.active")).map(el => el.getAttribute("data-trigger"));
+      const offerType = document.getElementById("offerType").value;
+      document.getElementById("offer-details-wrap").classList.toggle("hidden", offerType.includes("Apenas AdSense"));
+
+      proj.config = {
+        topic: document.getElementById("topic").value.trim(),
+        coverTextHint: document.getElementById("coverTextHint").value.trim(),
+        language: document.getElementById("language").value,
+        duration: document.getElementById("duration").value,
+        tone: document.getElementById("tone").value,
+        scenePace: document.getElementById("scenePace").value,
+        triggers: triggers.length ? triggers : ["Curiosidade & Open Loops"],
+        visualStyle: document.getElementById("visualStyle").value.trim(),
+        musicPromptBase: document.getElementById("musicPromptBase").value.trim(),
+        outlierRef: document.getElementById("outlierRef").value.trim(),
+        offerType,
+        offerDetails: document.getElementById("offerDetails").value.trim()
+      };
+
+      proj.title = proj.config.topic || "Novo Vídeo sem Título";
+      proj.updatedAt = Date.now();
+      document.getElementById("studio-project-title").textContent = proj.title;
+      document.getElementById("fixed-music-preview").textContent = proj.config.musicPromptBase;
+
+      renderStarterVideosGrid();
+      compileMasterPromptLive();
+      persistWorkspace(true);
+    }
+
+    // Compila o Prompt Mestre XML + Markdown ao vivo na Aba 6
+    function compileMasterPromptLive() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      const c = proj.config;
+      const promptText = `<role>
+Atue como um Diretor Sênior de Canais Dark de Alto RPM no YouTube, especialista em Copywriting de Retenção, Gatilhos Mentais Éticos, Merchandising Digital e Pipeline de Edição para DaVinci Resolve 21 Free.
+</role>
+
+<video_briefing>
+- **Tema do Vídeo:** ${c.topic || "[INSIRA O TEMA AQUI]"}
+- **Idioma de Saída (Público Final):** ${c.language}
+- **Duração Alvo (Mid-Roll Ads):** ${c.duration}
+- **Sugestão de Texto na Capa (máx. 3 palavras):** ${c.coverTextHint || "Definir melhor contraste"}
+- **Tom Narrativo:** ${c.tone}
+- **Gatilhos Mentais:** ${(c.triggers || []).join(", ")}
+- **Referência Outlier:** ${c.outlierRef || "Criar ângulo de curiosidade máxima fora da curva"}
+- **Monetização / Oferta Integrada:** ${c.offerType}${c.offerDetails ? ` — ${c.offerDetails}` : ""}
+</video_briefing>
+
+<visual_and_audio_rules>
+- **Ritmo de Edição DaVinci Resolve 21 Free:** ${c.scenePace} (usar Dynamic Zoom Ease In and Out em imagens 16:9).
+- **Fórmula Visual Fixa (manter consistência em todas as cenas):**
+  ${c.visualStyle}
+- **Trilha Sonora Base (Suno / Lyria — Instrumental Only):**
+  ${c.musicPromptBase}
+</visual_and_audio_rules>
+
+<deliverables_required>
+Entregue em blocos claros e prontos para copiar:
+1. **Embalagem de Alto CTR (>8–10%):** 5 títulos magnéticos no idioma alvo + 3 variações de Thumbnail A/B/C (texto de até 3 palavras + prompt 16:9 em inglês).
+2. **Roteiro Anti-Robô em 6 Blocos (Pronto para TTS):**
+   - Bloco 1: Gancho explosivo 0–15s que confirma a promessa da capa SEM clichês ("In today's video...").
+   - Bloco 2: Contexto & Open Loop principal.
+   - Bloco 3: Desenvolvimento profundo (ponto estratégico de Mid-Roll Ad).
+   - Bloco 4: Virada & Merchandising orgânico${c.offerDetails ? ` mencionando naturalmente "${c.offerDetails}" no comentário fixado` : ""}.
+   - Bloco 5: Clímax & resolução dos loops.
+   - Bloco 6: Fechamento memorável + CTA de próximo vídeo.
+3. **Decupagem Cena a Cena:** 10 cenas-chave com trecho da narração, prompt visual em inglês seguindo a Fórmula Visual Fixa, direção DaVinci (Dynamic Zoom) e Sound Design.
+4. **SEO & Monetização:** Descrição otimizada no idioma alvo, capítulos/timestamps, 15 tags separadas por vírgula e comentário fixado persuasivo (PAS/AIDA).
+</deliverables_required>`;
+
+      const out = document.getElementById("master-prompt-output");
+      if (out) out.textContent = promptText;
+    }
+
+    function downloadMasterPrompt() {
+      const txt = document.getElementById("master-prompt-output").textContent;
+      triggerFileDownload(txt, "prompt-mestre-canal-dark.txt");
+      showToast("Prompt Mestre baixado!", "Arquivo prompt-mestre-canal-dark.txt salvo.");
+    }
+
+    // =========================================================================
+    // CHAMADAS À API GEMINI (COM FALLBACK INTELIGENTE DE MODELOS + BACKOFF)
+    // =========================================================================
+    async function fetchWithRetry(url, options, maxRetries = 2) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          return response;
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function callGeminiTextWithFallback(payload) {
+      const userKey = getUserApiKey();
+      const activeKey = userKey || ENV_API_KEY;
+      // Ordem inteligente: chave externa prioriza gemini-2.5-flash -> gemini-2.0-flash; Preview prioriza gemini-3-flash-preview
+      const models = userKey
+        ? ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-3-flash-preview"]
+        : ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-2.0-flash"];
+
+      let lastError = "Não foi possível obter resposta da API do Gemini.";
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(activeKey)}`;
+        try {
+          const res = await fetchWithRetry(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return { text, model };
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            const msg = errJson?.error?.message || `HTTP ${res.status}`;
+            lastError = `${model}: ${msg}`;
+            // Se chave inválida (400/401/403 API_KEY_INVALID), interrompe imediatamente com aviso claro
+            if (msg.toLowerCase().includes("api key") || res.status === 401) {
+              throw new Error("Chave API ausente ou inválida. Clique em '🔑 Chave API' no topo e cole sua chave gratuita do Google AI Studio.");
+            }
+          }
+        } catch (err) {
+          if (err.message.includes("Chave API")) throw err;
+          lastError = err.message || lastError;
+        }
+      }
+      throw new Error(lastError);
+    }
+
+    async function callGeminiImageWithFallback(promptText) {
+      const userKey = getUserApiKey();
+      const activeKey = userKey || ENV_API_KEY;
+
+      const attempts = [
+        {
+          model: "gemini-3.1-flash-image",
+          payload: {
+            contents: [{ role: "user", parts: [{ text: promptText }] }],
+            generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } }
+          }
+        },
+        {
+          model: "gemini-2.0-flash-exp-image-generation",
+          payload: {
+            contents: [{ role: "user", parts: [{ text: `Generate a 16:9 widescreen cinematic image: ${promptText}` }] }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          }
+        }
+      ];
+
+      let lastErrMsg = "";
+      for (const att of attempts) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${att.model}:generateContent?key=${encodeURIComponent(activeKey)}`;
+        try {
+          const res = await fetchWithRetry(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(att.payload)
+          }, 1);
+
+          if (res.ok) {
+            const data = await res.json();
+            const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+            if (part) {
+              return `data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data}`;
+            }
+          } else {
+            const errJson = await res.json().catch(() => ({}));
+            lastErrMsg = errJson?.error?.message || `HTTP ${res.status}`;
+          }
+        } catch (e) {
+          lastErrMsg = e.message;
+        }
+      }
+
+      const freePlanHint = userKey
+        ? "Sua chave gratuita do Google AI Studio pode ter limite ou bloqueio para geração de imagem neste momento. Você pode copiar o prompt pronto em inglês e colar gratuitamente no Gemini Web, Whisk ou ImageFX."
+        : "Não foi possível renderizar a imagem agora. Tente novamente ou copie o prompt em inglês.";
+      throw new Error(`${freePlanHint} (${lastErrMsg})`);
+    }
+
+    function safeParseJSON(rawText) {
+      let cleaned = (rawText || "").trim();
+      if (cleaned.startsWith("```")) {
+        cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      }
+      const first = cleaned.indexOf("{");
+      const last = cleaned.lastIndexOf("}");
+      if (first !== -1 && last !== -1) cleaned = cleaned.slice(first, last + 1);
+      return JSON.parse(cleaned);
+    }
+
+    // =========================================================================
+    // GERAÇÃO DO PACOTE COMPLETO COM IA
+    // =========================================================================
+    async function generateCompletePackage() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      handleFormChange();
+      const c = proj.config;
+
+      if (!c.topic) {
+        showToast("Digite o Tema do Vídeo", "Selecione um dos 5 vídeos da grade ou preencha o campo de tema.", true);
+        document.getElementById("topic").focus();
+        return;
+      }
+
+      stopSpeechPreview();
+      if (window.innerWidth < 1024) switchMobilePanel("studio");
+
+      const btn = document.getElementById("btn-generate-all");
+      btn.disabled = true;
+      btn.classList.add("opacity-60", "pointer-events-none");
+
+      document.getElementById("ai-error-banner").classList.add("hidden");
+      document.getElementById("ai-loading-banner").classList.remove("hidden");
+      document.getElementById("tabs-container").classList.add("opacity-40", "pointer-events-none");
+
+      const bar = document.getElementById("loading-bar");
+      const sub = document.getElementById("loading-subtitle");
+      bar.style.width = "18%";
+      const msgs = [
+        { p: "38%", t: "Criando 5 títulos de alto CTR e 3 variações de capa A/B/C..." },
+        { p: "62%", t: "Escrevendo roteiro anti-robô em 6 blocos com retenção e open loops..." },
+        { p: "82%", t: "Decupando cenas Dark Chiaroscuro (5–8s) e variações de trilha 70 BPM..." },
+        { p: "94%", t: "Finalizando SEO, capítulos, tags e comentário fixado Amazon Associates..." }
+      ];
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < msgs.length) {
+          bar.style.width = msgs[idx].p;
+          sub.textContent = msgs[idx].t;
+          idx++;
+        }
+      }, 2600);
+
+      const systemInstruction = `Você é um Diretor Sênior de Canais Dark de alto RPM no YouTube, especialista em copywriting de alta retenção, gatilhos mentais éticos, merchandising e pipeline para DaVinci Resolve 21 Free.
+Responda EXCLUSIVAMENTE com um JSON válido.
+REGRA DE IDIOMA: Todo conteúdo voltado ao público do YouTube (títulos, texto curto da thumbnail, texto falado do roteiro, descrição, capítulos, tags e comentário fixado) DEVE estar estritamente no idioma alvo (${c.language}).
+Notas técnicas para o criador (nomes de gatilhos, descrições visuais, direção DaVinci e Sound Design) devem estar em Português do Brasil (pt-BR).
+Todos os prompts de imagem (imagePrompt) e de música (prompt) devem estar em INGLÊS.`;
+
+      const userPrompt = `Produza o pacote completo de um vídeo Dark Channel com estas configurações:
+- Tema: ${c.topic}
+- Texto curto sugerido para capa: ${c.coverTextHint || "Criar até 3 palavras de alto impacto"}
+- Idioma final do público: ${c.language}
+- Duração alvo: ${c.duration}
+- Tom narrativo: ${c.tone}
+- Ritmo visual DaVinci: ${c.scenePace}
+- Gatilhos mentais: ${(c.triggers || []).join(", ")}
+- Fórmula Visual Fixa obrigatória (adapte [SCENE] em cada cena/capa): ${c.visualStyle}
+- Trilha Base Suno/Lyria: ${c.musicPromptBase}
+- Referência Outlier: ${c.outlierRef || "Nenhuma"}
+- Monetização/Afiliado: ${c.offerType}${c.offerDetails ? ` — Produto/Livro: ${c.offerDetails}` : ""}
+
+Retorne EXATAMENTE este esquema JSON:
+{
+  "projectTitle": "Título principal do projeto",
+  "titles": [
+    { "text": "Título magnético no idioma alvo", "trigger": "Gatilho mental em PT-BR" }
+  ],
+  "thumbnails": [
+    {
+      "variant": "Variação A",
+      "shortText": "MÁX 3 PALAVRAS no idioma alvo",
+      "visualDescription": "Conceito visual de alto contraste em PT-BR",
+      "imagePrompt": "16:9 thumbnail prompt in English following the visual formula, bold focal subject, dramatic lighting, high contrast, no watermark"
+    }
+  ],
+  "scriptBlocks": [
+    {
+      "id": 1,
+      "title": "Bloco 1: Gancho Explosivo (0:00–0:15)",
+      "tag": "Gancho 15s",
+      "spokenText": "Texto falado natural no idioma alvo, pronto para narração TTS, sem rubricas nem clichês como 'In today's video'."
+    }
+  ],
+  "soundtracks": [
+    { "phase": "Abertura / Gancho", "style": "Estilo em PT-BR", "bpm": "70 BPM", "prompt": "English Suno/Lyria prompt, instrumental only, no vocals" }
+  ],
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "narrationExcerpt": "Trecho curto da narração no idioma alvo",
+      "imagePrompt": "English 16:9 image prompt strictly applying the Visual Formula above, no text",
+      "davinciDirection": "Ex: Dynamic Zoom In lento (Ease In & Out) — 6 segundos",
+      "soundDesign": "Ex: Low drone sutil + soft whoosh na transição"
+    }
+  ],
+  "seo": {
+    "description": "Descrição completa otimizada no idioma alvo com espaço para link afiliado",
+    "chapters": ["00:00 ...", "00:45 ..."],
+    "tags": ["tag1", "tag2"],
+    "pinnedComment": "Comentário fixado persuasivo no idioma alvo usando PAS/AIDA destacando o livro/oferta afiliada"
+  }
+}
+
+QUANTIDADES OBRIGATÓRIAS:
+- 5 títulos em "titles".
+- 3 thumbnails em "thumbnails" (Variação A usando "${c.coverTextHint || "texto curto"}", Variação B e Variação C).
+- 6 blocos densos e envolventes em "scriptBlocks" (Gancho 15s, Contexto & Open Loop, Desenvolvimento / Mid-Roll, Virada & Merchandising Orgânico, Clímax & Resolução, Fechamento & CTA Próximo Vídeo).
+- 3 trilhas em "soundtracks" (Abertura, Desenvolvimento, Clímax).
+- 8 a 10 cenas em "scenes".
+- 12 a 15 tags em "seo.tags".`;
+
+      try {
+        const { text, model } = await callGeminiTextWithFallback({
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
+        });
+
+        const parsed = safeParseJSON(text);
+        proj.generated = parsed;
+        proj.updatedAt = Date.now();
+        sessionImageCache[proj.id] = { thumbs: {}, scenes: {} };
+        persistWorkspace(true);
+
+        clearInterval(timer);
+        bar.style.width = "100%";
+        document.getElementById("ai-loading-banner").classList.add("hidden");
+        document.getElementById("tabs-container").classList.remove("opacity-40", "pointer-events-none");
+
+        hydrateUIFromActiveProject();
+        switchDeliveryTab("tab-packaging");
+        showToast("Pacote Completo Pronto!", `Gerado com ${model} e salvo na biblioteca.`);
+      } catch (err) {
+        clearInterval(timer);
+        document.getElementById("ai-loading-banner").classList.add("hidden");
+        document.getElementById("tabs-container").classList.remove("opacity-40", "pointer-events-none");
+        document.getElementById("error-message").textContent = err.message;
+        document.getElementById("ai-error-banner").classList.remove("hidden");
+        showToast("Erro na geração IA", "Veja os detalhes no painel.", true);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-60", "pointer-events-none");
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DAS ABAS 1 A 4 (ENTREGAS DE IA)
+    // =========================================================================
+    function renderGeneratedDeliverables(proj) {
+      const gen = proj?.generated;
+      const cache = sessionImageCache[proj.id] || { thumbs: {}, scenes: {} };
+
+      ["packaging", "script", "scenes", "seo"].forEach(name => {
+        document.getElementById(`empty-${name}`).classList.toggle("hidden", !!gen);
+        document.getElementById(`content-${name}`).classList.toggle("hidden", !gen);
+      });
+
+      if (!gen) return;
+
+      // 1. Títulos + Thumbnails
+      document.getElementById("titles-list").innerHTML = (gen.titles || []).map((t, i) => `
+        <div class="p-3.5 rounded-xl bg-graphite-850 border border-graphite-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-mono font-bold text-zinc-500">#${i + 1}</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(t.trigger || "Alto CTR")}</span>
+            </div>
+            <p class="text-sm font-bold text-white break-words">${escapeHtml(t.text)}</p>
+          </div>
+          <button type="button" onclick="copyTextWithToast(getActiveProject().generated.titles[${i}].text, 'Título #${i + 1} copiado!')"
+            class="px-3 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 shrink-0 cursor-pointer self-start sm:self-center">
+            <i class="fa-regular fa-copy mr-1"></i> Copiar
+          </button>
+        </div>
+      `).join("");
+
+      document.getElementById("thumbnails-grid").innerHTML = (gen.thumbnails || []).map((th, i) => {
+        const imgUrl = cache.thumbs?.[i] || th.generatedImage || "";
+        return `
+          <div class="p-4 rounded-xl bg-graphite-850 border border-graphite-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-md bg-graphite-950 text-zinc-200 border border-graphite-700 text-xs font-bold">${escapeHtml(th.variant || `Variação ${i + 1}`)}</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-extrabold uppercase tracking-wide">"${escapeHtml(th.shortText || "")}"</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyTextWithToast(getActiveProject().generated.thumbnails[${i}].imagePrompt, 'Prompt da capa copiado!')"
+                  class="px-2.5 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-300 cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Prompt
+                </button>
+                <button type="button" id="btn-gen-thumb-${i}" onclick="generateThumbnailImage(${i})"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+                  🎨 Gerar Capa 16:9
+                </button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed"><strong class="text-white">Conceito:</strong> ${escapeHtml(th.visualDescription)}</p>
+            <div class="text-[11px] font-mono text-zinc-400 bg-graphite-950 p-2.5 rounded-lg border border-graphite-700">${escapeHtml(th.imagePrompt)}</div>
+            <div id="thumb-img-wrap-${i}" class="${imgUrl ? "" : "hidden"} pt-1">
+              ${imgUrl ? renderImageCardHTML(imgUrl, `thumbnail-${i + 1}.png`) : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // 2. Roteiro Pronto
+      document.getElementById("script-blocks-list").innerHTML = (gen.scriptBlocks || []).map((b, i) => `
+        <div class="p-4 rounded-xl bg-graphite-850 border border-graphite-700 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h4 class="text-sm font-bold text-white">${escapeHtml(b.title)}</h4>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(b.tag || "Retenção")}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleEditBlock(${i})" class="px-2.5 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-300 cursor-pointer">
+                <i class="fa-solid fa-pen mr-1"></i> Editar
+              </button>
+              <button type="button" id="btn-expand-block-${i}" onclick="expandScriptBlock(${i})" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer">
+                ✨ Expandir Bloco com IA
+              </button>
+            </div>
+          </div>
+          <div id="block-text-view-${i}" class="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap bg-graphite-950 p-4 rounded-xl border border-graphite-700">${escapeHtml(b.spokenText)}</div>
+          <div id="block-text-edit-wrap-${i}" class="hidden space-y-2">
+            <textarea id="block-textarea-${i}" rows="6" class="w-full bg-graphite-950 border border-amber-500 rounded-xl p-3.5 text-sm text-white leading-relaxed outline-none">${escapeHtml(b.spokenText)}</textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="toggleEditBlock(${i}, false)" class="px-3 py-1.5 rounded-lg bg-graphite-950 border border-graphite-700 text-xs text-zinc-300 cursor-pointer">Cancelar</button>
+              <button type="button" onclick="saveEditedBlock(${i})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer">Salvar Bloco</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+      updateScriptStats();
+
+      // 3. Cenas & Trilhas
+      document.getElementById("soundtracks-grid").innerHTML = (gen.soundtracks || []).map((st, i) => `
+        <div class="p-3.5 rounded-xl bg-graphite-850 border border-graphite-700 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-300">${escapeHtml(st.phase)}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-graphite-950 text-zinc-300 border border-graphite-700">${escapeHtml(st.bpm || "70 BPM")}</span>
+            </div>
+            <p class="text-xs text-zinc-300">${escapeHtml(st.style)}</p>
+            <div class="text-[11px] font-mono text-zinc-400 bg-graphite-950 p-2.5 rounded-lg border border-graphite-700">${escapeHtml(st.prompt)}</div>
+          </div>
+          <button type="button" onclick="copyTextWithToast(getActiveProject().generated.soundtracks[${i}].prompt, 'Prompt musical copiado!')"
+            class="w-full py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-amber-300 cursor-pointer">
+            <i class="fa-regular fa-copy mr-1"></i> Copiar Prompt
+          </button>
+        </div>
+      `).join("");
+
+      document.getElementById("scenes-pace-note").textContent = `Ritmo configurado: ${proj.config.scenePace}`;
+      document.getElementById("scenes-list").innerHTML = (gen.scenes || []).map((sc, i) => {
+        const imgUrl = cache.scenes?.[i] || sc.generatedImage || "";
+        return `
+          <div class="p-4 rounded-xl bg-graphite-850 border border-graphite-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-mono font-bold">Cena #${sc.sceneNumber || i + 1}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-video mr-1"></i>${escapeHtml(sc.davinciDirection)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-md bg-graphite-950 text-zinc-300 border border-graphite-700"><i class="fa-solid fa-volume-high mr-1 text-amber-400"></i>${escapeHtml(sc.soundDesign)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copyTextWithToast(getActiveProject().generated.scenes[${i}].imagePrompt, 'Prompt da Cena #${sc.sceneNumber || i + 1} copiado!')"
+                  class="px-2.5 py-1.5 rounded-lg bg-graphite-950 hover:bg-graphite-800 border border-graphite-700 text-xs font-semibold text-zinc-300 cursor-pointer">
+                  <i class="fa-regular fa-copy mr-1"></i> Prompt
+                </button>
+                <button type="button" id="btn-gen-scene-${i}" onclick="generateSceneImage(${i})"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+                  🖼️ Prévia 16:9
+                </button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-zinc-200 italic border-l-2 border-amber-500 pl-3">"${escapeHtml(sc.narrationExcerpt)}"</p>
+            <div class="text-[11px] font-mono text-zinc-400 bg-graphite-950 p-2.5 rounded-lg border border-graphite-700">${escapeHtml(sc.imagePrompt)}</div>
+            <div id="scene-img-wrap-${i}" class="${imgUrl ? "" : "hidden"} pt-1">
+              ${imgUrl ? renderImageCardHTML(imgUrl, `cena-${sc.sceneNumber || i + 1}.png`) : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // 4. SEO & Monetização
+      const seo = gen.seo || {};
+      document.getElementById("seo-description").textContent = seo.description || "";
+      document.getElementById("seo-chapters").innerHTML = (seo.chapters || []).map(ch => `<div>${escapeHtml(ch)}</div>`).join("");
+      document.getElementById("seo-tags").innerHTML = (seo.tags || []).map(tag => `<span class="px-2.5 py-1 rounded-lg bg-graphite-950 border border-graphite-700 text-xs text-zinc-300">#${escapeHtml(tag)}</span>`).join("");
+      document.getElementById("seo-pinned-comment").textContent = seo.pinnedComment || "";
+    }
+
+    // =========================================================================
+    // AÇÕES INTERATIVAS DE ROTEIRO, IMAGENS E CENAS EXTRAS
+    // =========================================================================
+    function updateScriptStats() {
+      const blocks = getActiveProject()?.generated?.scriptBlocks || [];
+      const full = blocks.map(b => b.spokenText).join(" ").trim();
+      const words = full ? full.split(/\s+/).length : 0;
+      const mins = Math.max(1, Math.round((words / 140) * 10) / 10);
+      document.getElementById("script-word-count").textContent = words;
+      document.getElementById("script-duration-est").textContent = mins;
+    }
+
+    function toggleEditBlock(idx, force) {
+      const view = document.getElementById(`block-text-view-${idx}`);
+      const edit = document.getElementById(`block-text-edit-wrap-${idx}`);
+      const open = typeof force === "boolean" ? force : edit.classList.contains("hidden");
+      if (open) {
+        document.getElementById(`block-textarea-${idx}`).value = getActiveProject().generated.scriptBlocks[idx].spokenText;
+        view.classList.add("hidden");
+        edit.classList.remove("hidden");
+      } else {
+        view.classList.remove("hidden");
+        edit.classList.add("hidden");
+      }
+    }
+
+    function saveEditedBlock(idx) {
+      const proj = getActiveProject();
+      const val = document.getElementById(`block-textarea-${idx}`).value.trim();
+      if (!val || !proj?.generated) return;
+      proj.generated.scriptBlocks[idx].spokenText = val;
+      proj.updatedAt = Date.now();
+      document.getElementById(`block-text-view-${idx}`).textContent = val;
+      toggleEditBlock(idx, false);
+      updateScriptStats();
+      persistWorkspace(true);
+      showToast("Bloco salvo!", "Alteração gravada no projeto.");
+    }
+
+    async function expandScriptBlock(idx) {
+      const proj = getActiveProject();
+      const block = proj?.generated?.scriptBlocks?.[idx];
+      if (!block) return;
+
+      const btn = document.getElementById(`btn-expand-block-${idx}`);
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Expandindo...`;
+
+      try {
+        const prompt = `Você é um roteirista sênior de canais dark de psicologia e alta retenção.
+Reescreva e APROFUNDE o bloco abaixo no idioma ${proj.config.language}, aproximadamente dobrando a quantidade de palavras com exemplos práticos, ritmo calmo e hipnótico, micro-ganchos e linguagem falada natural (sem clichês e sem rubricas).
+Tema do vídeo: ${proj.config.topic}
+Bloco (${block.title}):
+"""
+${block.spokenText}
+"""
+Retorne APENAS o texto falado expandido pronto para TTS.`;
+
+        const { text } = await callGeminiTextWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.8 }
+        });
+
+        proj.generated.scriptBlocks[idx].spokenText = text.trim();
+        proj.updatedAt = Date.now();
+        document.getElementById(`block-text-view-${idx}`).textContent = text.trim();
+        updateScriptStats();
+        persistWorkspace(true);
+        showToast("Bloco expandido com IA!", "Duração estimada recalculada.");
+      } catch (err) {
+        showToast("Erro ao expandir bloco", err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    async function generateMoreScenes() {
+      const proj = getActiveProject();
+      if (!proj?.generated) return;
+      const btn = document.getElementById("btn-more-scenes");
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Gerando...`;
+
+      const lastNum = (proj.generated.scenes || []).length;
+      try {
+        const prompt = `Crie mais 5 cenas sequenciais (Cena #${lastNum + 1} até Cena #${lastNum + 5}) para o vídeo "${proj.config.topic}".
+Aplique rigorosamente a Fórmula Visual Fixa em inglês: ${proj.config.visualStyle}
+Ritmo DaVinci: ${proj.config.scenePace}.
+Retorne APENAS JSON válido:
+{ "scenes": [ { "sceneNumber": ${lastNum + 1}, "narrationExcerpt": "Trecho no idioma ${proj.config.language}", "imagePrompt": "English 16:9 prompt", "davinciDirection": "Direção DaVinci em PT-BR", "soundDesign": "SFX em PT-BR" } ] }`;
+
+        const { text } = await callGeminiTextWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.8 }
+        });
+
+        const parsed = safeParseJSON(text);
+        if (parsed.scenes?.length) {
+          proj.generated.scenes = (proj.generated.scenes || []).concat(parsed.scenes);
+          proj.updatedAt = Date.now();
+          persistWorkspace(true);
+          renderGeneratedDeliverables(proj);
+          showToast("+5 Cenas adicionadas!", "Decupagem atualizada e salva.");
+        }
+      } catch (err) {
+        showToast("Erro ao gerar cenas", err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    function renderImageCardHTML(dataUrl, filename) {
+      return `
+        <div class="rounded-xl overflow-hidden border border-graphite-700 bg-graphite-950">
+          <img src="${dataUrl}" alt="${escapeHtml(filename)}" class="w-full h-auto aspect-video object-cover block" />
+          <div class="p-2.5 bg-graphite-950 border-t border-graphite-700 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-mono text-zinc-400">16:9 Widescreen • Gemini AI</span>
+            <a href="${dataUrl}" download="${escapeHtml(filename)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+              ⬇️ Baixar PNG
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderImageFallbackNotice(promptText, errMsg) {
+      const safeId = "fb_" + Math.random().toString(36).slice(2, 8);
+      window[safeId] = promptText;
+      return `
+        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2">
+          <p class="text-xs text-amber-200 leading-relaxed"><i class="fa-solid fa-circle-exclamation mr-1"></i> ${escapeHtml(errMsg)}</p>
+          <button type="button" onclick="copyTextWithToast(window['${safeId}'], 'Prompt pronto copiado! Cole no Gemini/Whisk/ImageFX.')"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-graphite-950 text-xs font-extrabold cursor-pointer">
+            📋 Copiar Prompt em Inglês para Gerador Externo
+          </button>
+        </div>
+      `;
+    }
+
+    async function generateThumbnailImage(idx) {
+      const proj = getActiveProject();
+      const th = proj?.generated?.thumbnails?.[idx];
+      if (!th) return;
+      const btn = document.getElementById(`btn-gen-thumb-${idx}`);
+      const wrap = document.getElementById(`thumb-img-wrap-${idx}`);
+      const orig = btn.innerHTML;
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Gerando...`;
+      wrap.classList.remove("hidden");
+      wrap.innerHTML = `<div class="aspect-video rounded-xl bg-graphite-950 border border-amber-500/35 flex flex-col items-center justify-center gap-2 p-4"><div class="w-8 h-8 rounded-full border-2 border-graphite-700 border-t-amber-400 animate-spin"></div><span class="text-xs text-zinc-400">Renderizando Thumbnail 16:9 de alto CTR...</span></div>`;
+
+      const fullPrompt = `${th.imagePrompt}. Include bold, ultra-legible high-contrast YouTube thumbnail typography reading: "${th.shortText}"`;
+      try {
+        const dataUrl = await callGeminiImageWithFallback(fullPrompt);
+        if (!sessionImageCache[proj.id]) sessionImageCache[proj.id] = { thumbs: {}, scenes: {} };
+        sessionImageCache[proj.id].thumbs[idx] = dataUrl;
+        wrap.innerHTML = renderImageCardHTML(dataUrl, `thumbnail-${idx + 1}.png`);
+        showToast("Capa 16:9 gerada!", "Clique em 'Baixar PNG' para salvar.");
+      } catch (err) {
+        wrap.innerHTML = renderImageFallbackNotice(fullPrompt, err.message);
+        showToast("Aviso na geração de imagem", "Use o botão para copiar o prompt em inglês.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    async function generateSceneImage(idx) {
+      const proj = getActiveProject();
+      const sc = proj?.generated?.scenes?.[idx];
+      if (!sc) return;
+      const btn = document.getElementById(`btn-gen-scene-${idx}`);
+      const wrap = document.getElementById(`scene-img-wrap-${idx}`);
+      const orig = btn.innerHTML;
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Gerando...`;
+      wrap.classList.remove("hidden");
+      wrap.innerHTML = `<div class="aspect-video rounded-xl bg-graphite-950 border border-amber-500/35 flex flex-col items-center justify-center gap-2 p-4"><div class="w-8 h-8 rounded-full border-2 border-graphite-700 border-t-emerald-400 animate-spin"></div><span class="text-xs text-zinc-400">Gerando Cena #${sc.sceneNumber || idx + 1} em 16:9...</span></div>`;
+
+      try {
+        const dataUrl = await callGeminiImageWithFallback(sc.imagePrompt);
+        if (!sessionImageCache[proj.id]) sessionImageCache[proj.id] = { thumbs: {}, scenes: {} };
+        sessionImageCache[proj.id].scenes[idx] = dataUrl;
+        wrap.innerHTML = renderImageCardHTML(dataUrl, `cena-${sc.sceneNumber || idx + 1}.png`);
+        showToast(`Cena #${sc.sceneNumber || idx + 1} gerada!`, "Pronta para baixar em PNG.");
+      } catch (err) {
+        wrap.innerHTML = renderImageFallbackNotice(sc.imagePrompt, err.message);
+        showToast("Aviso na geração de imagem", "Use o botão para copiar o prompt da cena.", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    // =========================================================================
+    // KIT DAVINCI RESOLVE 21 FREE (AUTO-EDITOR + CHECKLIST 7 PASSOS POR VÍDEO)
+    // =========================================================================
+    function handleAutoEditorChange() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      proj.autoEditor = {
+        filename: document.getElementById("ae-filename").value.trim() || "narracao_video1.wav",
+        margin: document.getElementById("ae-margin").value.trim() || "0.15s"
+      };
+      updateAutoEditorCmd();
+      persistWorkspace(true);
+    }
+
+    function updateAutoEditorCmd() {
+      const f = document.getElementById("ae-filename").value.trim() || "narracao_video1.wav";
+      const m = document.getElementById("ae-margin").value.trim() || "0.15s";
+      document.getElementById("ae-command-output").textContent = `auto-editor ${f} --margin ${m} --export resolve`;
+    }
+
+    function toggleDavinciStep(idx) {
+      const proj = getActiveProject();
+      if (!proj) return;
+      if (!proj.davinciChecklist) proj.davinciChecklist = {};
+      proj.davinciChecklist[idx] = !proj.davinciChecklist[idx];
+      proj.updatedAt = Date.now();
+      renderDavinciChecklist();
+      persistWorkspace(true);
+    }
+
+    function renderDavinciChecklist() {
+      const proj = getActiveProject();
+      const state = proj?.davinciChecklist || {};
+      const container = document.getElementById("davinci-checklist-items");
+      if (!container) return;
+
+      let done = 0;
+      container.innerHTML = DAVINCI_7_STEPS.map((st, i) => {
+        const checked = !!state[i];
+        if (checked) done++;
+        return `
+          <div onclick="toggleDavinciStep(${i})" class="flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer select-none ${checked ? "bg-emerald-500/10 border-emerald-500/40" : "bg-graphite-950 border-graphite-700 hover:border-amber-500/40"}">
+            <div class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${checked ? "bg-emerald-500 border-emerald-500 text-graphite-950" : "border-zinc-500"}">
+              ${checked ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-bold ${checked ? "line-through text-zinc-400" : "text-white"}">${i + 1}. ${escapeHtml(st.title)}</p>
+              <p class="text-xs ${checked ? "text-zinc-500" : "text-zinc-400"} mt-0.5 leading-relaxed">${escapeHtml(st.desc)}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const pct = Math.round((done / DAVINCI_7_STEPS.length) * 100);
+      document.getElementById("davinci-progress-label").textContent = `${done}/${DAVINCI_7_STEPS.length}`;
+      document.getElementById("davinci-progress-bar").style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // WEB SPEECH API (EN-US), EXPORTAÇÃO (.MD / .TXT) & UTILITÁRIOS DE UI
+    // =========================================================================
+    function getCleanScriptText() {
+      const blocks = getActiveProject()?.generated?.scriptBlocks || [];
+      return blocks.map(b => b.spokenText).join("\n\n");
+    }
+
+    function copyCleanScriptText() {
+      const txt = getCleanScriptText();
+      if (!txt) {
+        showToast("Sem roteiro ainda", "Gere o pacote com IA primeiro.", true);
+        return;
+      }
+      copyTextWithToast(txt, "Roteiro limpo copiado para TTS!");
+    }
+
+    function downloadCleanTTS() {
+      const txt = getCleanScriptText();
+      if (!txt) {
+        showToast("Sem roteiro gerado", "Clique em 'Gerar Pacote Completo com IA' primeiro.", true);
+        return;
+      }
+      const slug = (getActiveProject()?.title || "roteiro").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 35);
+      triggerFileDownload(txt, `${slug}-tts.txt`);
+      showToast("Roteiro .TXT baixado!", "Pronto para colar no Clipchamp / Edge-TTS / AI Studio.");
+    }
+
+    function downloadCompleteMarkdown() {
+      const proj = getActiveProject();
+      const gen = proj?.generated;
+      if (!gen) {
+        downloadMasterPrompt();
+        return;
+      }
+      const c = proj.config;
+      let md = `# ${gen.projectTitle || proj.title}\n`;
+      md += `**Idioma:** ${c.language} | **Duração:** ${c.duration} | **Afiliado:** ${c.offerDetails || "AdSense"}\n\n`;
+      md += `## 🎯 5 Títulos Magnéticos\n`;
+      (gen.titles || []).forEach((t, i) => md += `${i + 1}. **${t.text}** _(${t.trigger})_\n`);
+      md += `\n## 🖼️ Thumbnails A/B/C\n`;
+      (gen.thumbnails || []).forEach(th => md += `### ${th.variant} — "${th.shortText}"\n- **Visual:** ${th.visualDescription}\n- **Prompt (EN):** \`${th.imagePrompt}\`\n\n`);
+      md += `## 📜 Roteiro Completo\n`;
+      (gen.scriptBlocks || []).forEach(b => md += `### ${b.title} [${b.tag}]\n${b.spokenText}\n\n`);
+      md += `## 🎵 Trilha Suno/Lyria\n- **Base Fixa:** \`${c.musicPromptBase}\`\n`;
+      (gen.soundtracks || []).forEach(st => md += `- **${st.phase}** (${st.bpm}): \`${st.prompt}\`\n`);
+      md += `\n## 🎞️ Decupagem Cena a Cena\n`;
+      (gen.scenes || []).forEach(sc => md += `### Cena #${sc.sceneNumber}\n- **Narração:** "${sc.narrationExcerpt}"\n- **Prompt (EN):** \`${sc.imagePrompt}\`\n- **DaVinci:** ${sc.davinciDirection} | **SFX:** ${sc.soundDesign}\n\n`);
+      md += `## 💰 SEO & Monetização\n### Descrição\n${gen.seo?.description || ""}\n\n### Capítulos\n${(gen.seo?.chapters || []).join("\n")}\n\n### Tags\n${(gen.seo?.tags || []).join(", ")}\n\n### Comentário Fixado\n${gen.seo?.pinnedComment || ""}\n`;
+
+      const slug = (proj.title || "video-dark").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 35);
+      triggerFileDownload(md, `${slug}-pacote-completo.md`, "text/markdown;charset=utf-8");
+      showToast("Pacote .MD baixado!", "Contém títulos, roteiro, cenas e SEO completos.");
+    }
+
+    function copyChapters() {
+      const ch = getActiveProject()?.generated?.seo?.chapters || [];
+      copyTextWithToast(ch.join("\n"), "Capítulos copiados!");
+    }
+
+    function copyAllTags() {
+      const tags = getActiveProject()?.generated?.seo?.tags || [];
+      copyTextWithToast(tags.join(", "), "Tags copiadas separadas por vírgula!");
+    }
+
+    function toggleSpeechPreview() {
+      if (!("speechSynthesis" in window)) {
+        showToast("Navegador sem áudio nativo", "Baixe o .txt e use no Clipchamp ou Edge-TTS.", true);
+        return;
+      }
+      if (isSpeaking) {
+        stopSpeechPreview();
+        return;
+      }
+      const txt = getCleanScriptText();
+      if (!txt) return;
+
+      const utter = new SpeechSynthesisUtterance(txt);
+      const lang = getActiveProject()?.config?.language || "EN-US";
+      if (lang.includes("Inglês") || lang.includes("EN")) utter.lang = "en-US";
+      else if (lang.includes("Espanhol")) utter.lang = "es-ES";
+      else if (lang.includes("Alemão")) utter.lang = "de-DE";
+      else utter.lang = "pt-BR";
+      utter.rate = 0.95;
+
+      utter.onend = () => stopSpeechPreview();
+      utter.onerror = () => stopSpeechPreview();
+
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+      isSpeaking = true;
+
+      const btn = document.getElementById("btn-speech-preview");
+      btn.innerHTML = `⏹️ Parar Áudio`;
+      btn.className = "px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer";
+    }
+
+    function stopSpeechPreview() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+      const btn = document.getElementById("btn-speech-preview");
+      if (btn) {
+        btn.innerHTML = `🔊 Ouvir Prévia (EN-US)`;
+        btn.className = "px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer";
+      }
+    }
+
+    function toggleAdvancedConfig() {
+      const body = document.getElementById("advanced-config-body");
+      const chev = document.getElementById("advanced-chevron");
+      const hidden = body.classList.toggle("hidden");
+      chev.style.transform = hidden ? "rotate(0deg)" : "rotate(180deg)";
+    }
+
+    function switchDeliveryTab(tabId) {
+      activeTabId = tabId;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+
+      document.querySelectorAll(".delivery-tab").forEach(btn => {
+        if (btn.getAttribute("data-tab") === tabId) {
+          btn.className = "delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer bg-amber-500 text-graphite-950 shadow";
+        } else {
+          btn.className = "delivery-tab shrink-0 px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-zinc-400 hover:text-white hover:bg-graphite-850";
+        }
+      });
+    }
+
+    function switchMobilePanel(which) {
+      const cfg = document.getElementById("panel-config");
+      const stu = document.getElementById("panel-studio");
+      const btnC = document.getElementById("mobile-tab-config");
+      const btnS = document.getElementById("mobile-tab-studio");
+
+      if (which === "config") {
+        cfg.classList.remove("hidden");
+        stu.classList.add("hidden");
+        stu.classList.remove("block");
+        btnC.className = "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition flex items-center justify-center gap-1.5 cursor-pointer";
+        btnS.className = "py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer";
+      } else {
+        cfg.classList.add("hidden");
+        stu.classList.remove("hidden");
+        stu.classList.add("block");
+        btnS.className = "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition flex items-center justify-center gap-1.5 cursor-pointer";
+        btnC.className = "py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition flex items-center justify-center gap-1.5 cursor-pointer";
+      }
+    }
+
+    function toggleModal(id, show) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden", !show);
+    }
+
+    function openSyncModal() {
+      refreshSyncInputsAndStatus();
+      toggleModal("modal-sync", true);
+    }
+
+    function switchSyncModalTab(tab) {
+      const isGist = tab === "gist";
+      document.getElementById("sync-panel-gist").classList.toggle("hidden", !isGist);
+      document.getElementById("sync-panel-json").classList.toggle("hidden", isGist);
+      document.getElementById("sync-tab-btn-gist").className = isGist
+        ? "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition cursor-pointer flex items-center justify-center gap-1.5"
+        : "py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+      document.getElementById("sync-tab-btn-json").className = !isGist
+        ? "py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-graphite-950 transition cursor-pointer flex items-center justify-center gap-1.5"
+        : "py-2 px-3 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition cursor-pointer flex items-center justify-center gap-1.5";
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      btn.innerHTML = isPwd ? '<i class="fa-regular fa-eye-slash text-xs"></i>' : '<i class="fa-regular fa-eye text-xs"></i>';
+    }
+
+    function copyTextToClipboard(text) {
+      const buffer = document.getElementById("clipboard-buffer");
+      buffer.value = text || "";
+      buffer.classList.remove("sr-only");
+      buffer.style.position = "fixed";
+      buffer.style.left = "-9999px";
+      buffer.select();
+      buffer.setSelectionRange(0, 99999);
+      try { document.execCommand("copy"); } catch (e) {}
+      buffer.classList.add("sr-only");
+    }
+
+    function copyTextWithToast(text, title = "Copiado!") {
+      if (!text) {
+        showToast("Nada para copiar", "O campo está vazio.", true);
+        return;
+      }
+      copyTextToClipboard(text);
+      showToast(title, "Pronto para colar onde precisar.");
+    }
+
+    function triggerFileDownload(content, filename, mime = "text/plain;charset=utf-8") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    let toastTimer;
+    function showToast(title, desc = "", isError = false) {
+      const toast = document.getElementById("toast");
+      const box = document.getElementById("toast-box");
+      const wrap = document.getElementById("toast-icon-wrap");
+      const icon = document.getElementById("toast-icon");
+
+      document.getElementById("toast-title").textContent = title;
+      document.getElementById("toast-desc").textContent = desc;
+
+      if (isError) {
+        box.className = "bg-graphite-850 border border-rose-500/50 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3";
+        wrap.className = "w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0";
+        icon.className = "fa-solid fa-triangle-exclamation text-sm";
+      } else {
+        box.className = "bg-graphite-850 border border-emerald-500/50 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3";
+        wrap.className = "w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0";
+        icon.className = "fa-solid fa-check text-sm";
+      }
+
+      toast.classList.remove("translate-y-24", "opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-24", "opacity-0");
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Fechar modais clicando fora (backdrop)
+    ["modal-apikey", "modal-sync", "modal-projects"].forEach(id => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        if (e.target.id === id) toggleModal(id, false);
+      });
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO DO STUDIO v2
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadWorkspace();
+      loadSyncSettings();
+      refreshApiKeyUI();
+      hydrateUIFromActiveProject();
+    });
+  </script>
+</body>
+</html>
